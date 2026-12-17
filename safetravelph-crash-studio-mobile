@@ -1,0 +1,3524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SafeTravelPH Crash Studio — Kinetic Energy &amp; Safe System Modeling</title>
+
+  <!-- =====================================================================
+       COPYRIGHT & INTELLECTUAL PROPERTY NOTICE
+       Project: SafeTravelPH Crash Studio (3D Road Safety & Kinetic Energy Simulator)
+       Copyright (c) 2025-2026 SafeTravelPH Mobility Innovations Organization, Inc.
+       Address: UP National College of Public Administration and Governance (NCPAG),
+                R.P. Guzman St., University of the Philippines Diliman, Quezon City 1101
+       Website: https://www.safetravelph.org/
+       All rights reserved. Educational & non-commercial public road safety use permitted
+       with proper attribution to SafeTravelPH Mobility Innovations Organization, Inc.
+       ===================================================================== -->
+  <meta name="author" content="SafeTravelPH Mobility Innovations Organization, Inc." />
+  <meta name="copyright" content="Copyright (c) 2026 SafeTravelPH Mobility Innovations Organization, Inc. All rights reserved." />
+
+  <style>
+    :root {
+      --bg-outer: #060b16;
+      --bg-app: #0b1324;
+      --bg-surface: #0f172a;
+      --bg-card: #162036;
+      --bg-card-soft: rgba(30, 41, 59, 0.65);
+      --border: #26354f;
+      --border-soft: rgba(71, 85, 105, 0.45);
+      --ink: #f8fafc;
+      --ink-muted: #94a3b8;
+      --ink-dim: #64748b;
+      --sky: #38bdf8;
+      --sky-strong: #0284c7;
+      --rose: #fb7185;
+      --rose-strong: #e11d48;
+      --amber: #fbbf24;
+      --amber-strong: #d97706;
+      --emerald: #34d399;
+      --emerald-strong: #059669;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-outer);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+    }
+
+    /* Mobile-only centered shell */
+    #mobile-shell {
+      width: 100%;
+      max-width: 430px;
+      height: 100vh;
+      height: 100dvh;
+      background: var(--bg-app);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+      border-left: 1px solid #1e293b;
+      border-right: 1px solid #1e293b;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    @media (max-width: 440px) {
+      #mobile-shell {
+        max-width: 100%;
+        border-left: none;
+        border-right: none;
+      }
+    }
+
+    /* Compact Mobile Header */
+    .app-header {
+      height: 48px;
+      flex-shrink: 0;
+      background: rgba(15, 23, 42, 0.98);
+      border-bottom: 1px solid var(--border);
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 20;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      padding: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      text-decoration: none;
+    }
+
+    .brand-text {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .brand-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #f8fafc;
+      letter-spacing: -0.01em;
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 10px;
+      color: var(--ink-muted);
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub strong {
+      color: var(--amber);
+      font-weight: 700;
+    }
+
+    .btn-refs {
+      min-height: 34px !important;
+      height: 34px;
+      padding: 0 9px;
+      border-radius: 8px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: var(--sky);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* 3D Interactive Stage */
+    #stage-wrap {
+      position: relative;
+      width: 100%;
+      height: clamp(205px, 35dvh, 275px);
+      flex-shrink: 0;
+      background: #091326;
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+      touch-action: none;
+      transition: height 0.22s ease;
+    }
+
+    #mobile-shell.full-3d #stage-wrap {
+      flex: 1 1 auto;
+      height: auto;
+    }
+
+    #mobile-shell.full-3d #panel-scroll,
+    #mobile-shell.full-3d #bottom-tabs {
+      display: none;
+    }
+
+    #sim-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Floating Vehicle Badges */
+    .veh-pill {
+      position: absolute;
+      z-index: 10;
+      pointer-events: none;
+      transform: translate(-50%, -100%);
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 9.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+    }
+
+    .veh-pill-a {
+      background: rgba(8, 47, 73, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.75);
+      color: #bae6fd;
+    }
+
+    .veh-pill-b {
+      background: rgba(76, 5, 25, 0.92);
+      border: 1px solid rgba(251, 113, 133, 0.75);
+      color: #fecdd3;
+    }
+
+    /* Top Stage Overlay Bar: Camera Presets + Zoom + Full 3D */
+    .stage-top-bar {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      right: 6px;
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      pointer-events: none;
+    }
+
+    .cam-strip, .zoom-strip {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      background: rgba(15, 23, 42, 0.86);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(71, 85, 105, 0.6);
+      border-radius: 9px;
+      padding: 2px;
+      pointer-events: auto;
+    }
+
+    .cam-btn, .zoom-btn {
+      min-height: 28px !important;
+      height: 28px;
+      padding: 0 7px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .cam-btn.active {
+      background: var(--sky-strong);
+      border-color: var(--sky);
+      color: #ffffff;
+    }
+
+    .zoom-btn {
+      padding: 0 8px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    #btn-full-3d.active {
+      background: var(--emerald-strong);
+      border-color: var(--emerald);
+      color: #ffffff;
+    }
+
+    /* Bottom Stage Live Toast */
+    .stage-toast {
+      position: absolute;
+      bottom: 6px;
+      left: 8px;
+      right: 8px;
+      z-index: 12;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(71, 85, 105, 0.65);
+      border-radius: 9px;
+      padding: 4px 9px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      color: #e2e8f0;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      flex-shrink: 0;
+    }
+
+    .status-dot.running { background: var(--amber); }
+    .status-dot.impacted { background: var(--rose); }
+
+    #sim-status-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Primary Playback Controls Row */
+    .playback-bar {
+      flex-shrink: 0;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 6px 8px;
+      display: grid;
+      grid-template-columns: 1.45fr 1fr 0.8fr;
+      gap: 6px;
+      z-index: 15;
+    }
+
+    .play-btn {
+      min-height: 44px !important;
+      height: 44px;
+      border-radius: 10px;
+      border: none;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 0 8px;
+    }
+
+    .play-primary {
+      background: var(--emerald-strong);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(5, 150, 105, 0.35);
+    }
+
+    .play-secondary {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    /* Scrollable Mobile Content Area */
+    #panel-scroll {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 10px 10px 16px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .tab-pane {
+      display: none;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .tab-pane.active {
+      display: flex;
+    }
+
+    /* Cards & Accordions */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 10px;
+    }
+
+    .card-emerald {
+      background: rgba(6, 78, 59, 0.28);
+      border-color: rgba(52, 211, 153, 0.4);
+    }
+
+    .acc-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      overflow: hidden;
+    }
+
+    .acc-item.sky { border-color: rgba(56, 189, 248, 0.45); }
+    .acc-item.rose { border-color: rgba(251, 113, 133, 0.45); }
+
+    .acc-btn {
+      width: 100%;
+      min-height: 44px !important;
+      padding: 8px 10px;
+      background: rgba(15, 23, 42, 0.65);
+      border: none;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .acc-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .dot-a { width: 8px; height: 8px; border-radius: 50%; background: var(--sky); }
+    .dot-b { width: 8px; height: 8px; border-radius: 50%; background: var(--rose); }
+
+    .acc-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      justify-content: flex-end;
+      flex: 1;
+    }
+
+    .pill-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pill-amber { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .pill-sky { background: rgba(14, 165, 233, 0.22); color: #bae6fd; }
+    .pill-rose { background: rgba(244, 63, 94, 0.22); color: #fecdd3; }
+    .pill-slate { background: #1e293b; color: #cbd5e1; }
+    .pill-emerald { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
+
+    .acc-arrow {
+      font-size: 10px;
+      color: var(--ink-muted);
+      transition: transform 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .acc-item.open .acc-arrow {
+      transform: rotate(180deg);
+    }
+
+    .acc-body {
+      display: none;
+      padding: 10px;
+      border-top: 1px solid var(--border-soft);
+      flex-direction: column;
+      gap: 9px;
+      font-size: 12px;
+    }
+
+    .acc-item.open .acc-body {
+      display: flex;
+    }
+
+    /* Form Controls */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .seg-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3px;
+      background: #090f1d;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+    }
+
+    .seg-btn {
+      min-height: 36px !important;
+      height: 36px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 4px;
+    }
+
+    .seg-btn.active-sky { background: var(--sky-strong); color: #ffffff; }
+    .seg-btn.active-amber { background: var(--amber-strong); color: #ffffff; }
+
+    .infra-box {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 9px;
+      font-size: 11px;
+    }
+
+    .infra-row {
+      display: grid;
+      grid-template-columns: 4.5rem 1fr;
+      align-items: center;
+      gap: 8px;
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 9px;
+      font-size: 11px;
+    }
+
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #e2e8f0;
+      cursor: pointer;
+      min-height: 28px;
+    }
+
+    .check-label input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--sky);
+      margin: 0;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      margin-bottom: 2px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      min-height: 34px !important;
+      accent-color: var(--sky);
+      margin: 0;
+    }
+
+    input[type="range"]:disabled {
+      opacity: 0.4;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      margin-top: 2px;
+    }
+
+    .mini-btn {
+      min-height: 34px !important;
+      height: 34px;
+      padding: 0 4px;
+      border-radius: 7px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #cbd5e1;
+      font-size: 9.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mini-btn.highlight { color: var(--emerald); }
+
+    select.mobile-select {
+      width: 100%;
+      min-height: 44px !important;
+      height: 44px;
+      background: #090f1d;
+      border: 1px solid #334155;
+      border-radius: 9px;
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 0 10px;
+    }
+
+    select.compact-select {
+      width: 100%;
+      min-height: 36px !important;
+      height: 36px;
+      background: #090f1d;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      color: #f8fafc;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 0 8px;
+    }
+
+    .row-flex {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .limit-badge {
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 9.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .limit-over { background: var(--rose-strong); color: #ffffff; }
+    .limit-ok { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+
+    .case-btn {
+      width: 100%;
+      min-height: 44px !important;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      font-size: 11px;
+      text-align: left;
+      line-height: 1.35;
+      cursor: pointer;
+    }
+
+    /* Telemetry Lab Elements */
+    .sev-box {
+      border-radius: 13px;
+      padding: 10px;
+      border: 1px solid rgba(244, 63, 94, 0.55);
+      background: rgba(136, 19, 55, 0.32);
+    }
+
+    .sev-box.theme-rose { border-color: rgba(244, 63, 94, 0.6); background: rgba(136, 19, 55, 0.35); }
+    .sev-box.theme-amber { border-color: rgba(245, 158, 11, 0.6); background: rgba(120, 53, 15, 0.35); }
+    .sev-box.theme-yellow { border-color: rgba(234, 179, 8, 0.55); background: rgba(113, 63, 18, 0.32); }
+    .sev-box.theme-emerald { border-color: rgba(16, 185, 129, 0.55); background: rgba(6, 78, 59, 0.35); }
+
+    .gauge-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 2px;
+    }
+
+    .ke-big {
+      font-size: 20px;
+      font-weight: 800;
+      color: #ffffff;
+      margin-top: -8px;
+    }
+
+    .stat-tile {
+      background: #0b1324;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 5px;
+      text-align: center;
+    }
+
+    .stat-k { font-size: 9px; font-weight: 800; color: var(--ink-muted); letter-spacing: 0.03em; }
+    .stat-v { font-size: 12px; font-weight: 800; color: #ffffff; margin-top: 2px; }
+    .stat-s { font-size: 9px; color: var(--ink-muted); margin-top: 1px; }
+
+    .bar-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #090f1d;
+      border: 1px solid #334155;
+      overflow: hidden;
+    }
+
+    .bar-fill-a { height: 100%; background: linear-gradient(90deg, #0284c7, #38bdf8); transition: width 0.2s; }
+    .bar-fill-b { height: 100%; background: linear-gradient(90deg, #e11d48, #fb923c); transition: width 0.2s; }
+    .bar-fill-risk { height: 100%; background: linear-gradient(90deg, #10b981, #facc15, #e11d48); transition: width 0.2s; }
+
+    .split-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #090f1d;
+      border: 1px solid #334155;
+      overflow: hidden;
+      display: flex;
+    }
+
+    /* Bottom Mobile Navigation Tabs */
+    #bottom-tabs {
+      flex-shrink: 0;
+      height: 54px;
+      background: rgba(15, 23, 42, 0.98);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      padding: 4px 6px;
+      z-index: 20;
+    }
+
+    .nav-tab {
+      min-height: 44px !important;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      cursor: pointer;
+      padding: 2px;
+    }
+
+    .nav-tab .tab-ico {
+      font-size: 13px;
+      line-height: 1;
+    }
+
+    .nav-tab .tab-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .nav-tab.active {
+      background: rgba(2, 132, 199, 0.22);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #f8fafc;
+    }
+
+    /* References Modal */
+    #refs-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(2, 6, 23, 0.85);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    #refs-modal.open {
+      display: flex;
+    }
+
+    .refs-sheet {
+      width: 100%;
+      max-width: 430px;
+      max-height: 84dvh;
+      background: #0f172a;
+      border-top: 1px solid #334155;
+      border-radius: 18px 18px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .refs-head {
+      padding: 12px 14px;
+      background: #090f1d;
+      border-bottom: 1px solid #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .refs-body {
+      padding: 12px 14px 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+
+    .ref-card {
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid #334155;
+    }
+
+    .ref-card.primary {
+      background: rgba(6, 78, 59, 0.35);
+      border-color: rgba(16, 185, 129, 0.55);
+    }
+
+    .ref-card a {
+      color: var(--sky);
+      word-break: break-all;
+      display: inline-block;
+      margin-top: 3px;
+      font-size: 10.5px;
+    }
+
+    .mission-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .m-btn {
+      min-height: 38px !important;
+      height: 38px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .m-btn-load {
+      background: #0f172a;
+      border: 1px solid #475569;
+      color: #e2e8f0;
+    }
+
+    .m-btn-check {
+      background: var(--emerald-strong);
+      border: none;
+      color: #ffffff;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="mobile-shell">
+    <!-- TOP MOBILE MASTHEAD -->
+    <header class="app-header">
+      <div class="brand-wrap">
+        <a href="https://www.safetravelph.org/" target="_blank" rel="noopener noreferrer" class="brand-logo" title="SafeTravelPH">
+          <svg viewBox="0 0 120 120" width="28" height="28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="SafeTravelPH Logo">
+            <defs>
+              <linearGradient id="stphHexGrad" x1="15" y1="15" x2="105" y2="105" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#f59e0b" />
+                <stop offset="50%" stop-color="#facc15" />
+                <stop offset="100%" stop-color="#f59e0b" />
+              </linearGradient>
+              <clipPath id="stphPersonClip">
+                <circle cx="60" cy="46" r="8.2" />
+                <path d="M43 76C43 65.5 50.2 59 60 59C69.8 59 77 65.5 77 76Z" />
+              </clipPath>
+            </defs>
+            <polygon points="60,16 98,38 98,82 60,104 22,82 22,38" stroke="url(#stphHexGrad)" stroke-width="4.2" stroke-linejoin="round" fill="none" />
+            <line x1="60" y1="16" x2="60" y2="104" stroke="url(#stphHexGrad)" stroke-width="3.2" />
+            <line x1="22" y1="38" x2="98" y2="82" stroke="url(#stphHexGrad)" stroke-width="3.2" />
+            <line x1="98" y1="38" x2="22" y2="82" stroke="url(#stphHexGrad)" stroke-width="3.2" />
+            <g clip-path="url(#stphPersonClip)">
+              <rect x="42" y="37" width="36" height="40" fill="#06353d" />
+            </g>
+            <path d="M47 40C44 43.8 44 49.2 47 53" stroke="#06353d" stroke-width="2.5" stroke-linecap="round" />
+            <path d="M42.5 36.5C38 41.8 38 51.2 42.5 56.5" stroke="#06353d" stroke-width="2.5" stroke-linecap="round" />
+            <path d="M73 40C76 43.8 76 49.2 73 53" stroke="#06353d" stroke-width="2.5" stroke-linecap="round" />
+            <path d="M77.5 36.5C82 41.8 82 51.2 77.5 56.5" stroke="#06353d" stroke-width="2.5" stroke-linecap="round" />
+          </svg>
+        </a>
+        <div class="brand-text">
+          <div class="brand-title">SafeTravelPH Crash Studio</div>
+          <div id="header-road-summary" class="brand-sub">
+            2-Way &bull; Limit: <strong>30 km/h</strong> &bull; Dry (&mu;=0.75)
+          </div>
+        </div>
+      </div>
+      <button id="btn-open-refs" type="button" class="btn-refs">Refs (9)</button>
+    </header>
+
+    <!-- INTERACTIVE 3D SIMULATION STAGE -->
+    <section id="stage-wrap" aria-label="3D Crash Simulation Viewport">
+      <canvas id="sim-canvas"></canvas>
+
+      <!-- Floating Vehicle Labels -->
+      <div id="floating-label-a" class="veh-pill veh-pill-a">A: Sedan &bull; 50 km/h</div>
+      <div id="floating-label-b" class="veh-pill veh-pill-b">B: E-Trike &bull; 25 km/h</div>
+
+      <!-- Camera & Zoom Bar -->
+      <div class="stage-top-bar">
+        <div class="cam-strip">
+          <button data-cam="iso" type="button" class="cam-btn active">3D Iso</button>
+          <button data-cam="top" type="button" class="cam-btn">Top</button>
+          <button data-cam="followA" type="button" class="cam-btn">Follow</button>
+          <button data-cam="povA" type="button" class="cam-btn">POV</button>
+        </div>
+        <div class="zoom-strip">
+          <button id="btn-zoom-in" type="button" class="zoom-btn" aria-label="Zoom in">+</button>
+          <button id="btn-zoom-out" type="button" class="zoom-btn" aria-label="Zoom out">&minus;</button>
+          <button id="btn-full-3d" type="button" class="cam-btn">Full 3D</button>
+        </div>
+      </div>
+
+      <!-- Live Simulation Status Toast -->
+      <div class="stage-toast">
+        <span id="sim-status-dot" class="status-dot"></span>
+        <span id="sim-status-text">Ready &mdash; Tap <strong>Run Simulation</strong> (drag 3D stage to orbit)</span>
+      </div>
+    </section>
+
+    <!-- THUMB-FRIENDLY PLAYBACK CONTROLS -->
+    <div class="playback-bar">
+      <button id="btn-play" type="button" class="play-btn play-primary">
+        <span>&#9654;</span> <span id="btn-play-label">Run Simulation</span>
+      </button>
+      <button id="btn-slowmo" type="button" class="play-btn play-secondary">
+        0.25&times;: <span id="slowmo-state" style="color:#94a3b8;margin-left:3px;">OFF</span>
+      </button>
+      <button id="btn-reset" type="button" class="play-btn play-secondary">
+        &#8634; Reset
+      </button>
+    </div>
+
+    <!-- SCROLLABLE MOBILE PANELS -->
+    <main id="panel-scroll">
+      <!-- TAB 1: CRASH LAB (DEFAULT ACTIVE) -->
+      <div id="pane-lab" class="tab-pane active">
+        <div id="severity-card" class="sev-box theme-rose">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+            <span style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:#cbd5e1;">Impact Severity Gauge</span>
+            <span id="severity-badge" class="pill-badge" style="background:#e11d48;color:#fff;">CATASTROPHIC / LETHAL</span>
+          </div>
+          <p id="telemetry-outcome" style="margin:3px 0 0;font-size:10px;color:#94a3b8;"></p>
+          <div class="gauge-wrap">
+            <svg viewBox="0 0 220 120" width="176" height="96" style="overflow:visible;">
+              <defs>
+                <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#10b981" />
+                  <stop offset="35%" stop-color="#facc15" />
+                  <stop offset="70%" stop-color="#f97316" />
+                  <stop offset="100%" stop-color="#ef4444" />
+                </linearGradient>
+              </defs>
+              <path d="M 20 105 A 90 90 0 0 1 200 105" fill="none" stroke="#1e293b" stroke-width="16" stroke-linecap="round" />
+              <path d="M 20 105 A 90 90 0 0 1 200 105" fill="none" stroke="url(#gaugeGrad)" stroke-width="16" stroke-linecap="round" />
+              <g id="gauge-needle" transform="translate(110, 105) rotate(-90)">
+                <polygon points="-4,0 4,0 0,-76" fill="#f8fafc" />
+                <circle cx="0" cy="0" r="8" fill="#38bdf8" stroke="#0f172a" stroke-width="2" />
+              </g>
+            </svg>
+            <div id="dissipated-ke" class="ke-big">50.8 kJ</div>
+            <div style="font-size:10.5px;color:#cbd5e1;margin-top:2px;">
+              Dissipated Crash Energy &bull; Closing: <strong id="closing-speed" style="color:#fcd34d;">75.0 km/h</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Real-World Impact Translator -->
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
+            <span style="font-size:10px;font-weight:800;color:#fcd34d;text-transform:uppercase;letter-spacing:0.04em;">Real-World Impact Translator</span>
+            <span style="font-size:10px;color:#94a3b8;">Relatable Physics</span>
+          </div>
+          <div class="grid-3">
+            <div class="stat-tile">
+              <div class="stat-k">DROP HEIGHT</div>
+              <div id="trans-storeys" class="stat-v">6.2 Storeys</div>
+              <div id="trans-drop-m" class="stat-s">18.5 m free-fall</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-k">BOWLING MASS</div>
+              <div id="trans-bowling" class="stat-v" style="color:#7dd3fc;">72 Balls</div>
+              <div class="stat-s">7.2 kg from 10 m</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-k">TNT EQUIV.</div>
+              <div id="tnt-equiv" class="stat-v" style="color:#fda4af;">12.1 g TNT</div>
+              <div class="stat-s">Explosive energy</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pre-Impact Kinetic Energy -->
+        <div class="card" style="display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:10px;font-weight:800;color:#e2e8f0;text-transform:uppercase;"><span id="ke-when">Pre-impact</span> Kinetic Energy (<i>KE</i> = &frac12;<i>mv</i>&sup2;)</span>
+            <span id="ke-ratio" style="font-size:10px;font-weight:800;color:#fcd34d;">20.4&times; ratio</span>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;">
+              <span id="ke-label-a" style="color:#7dd3fc;font-weight:700;">A: Passenger Sedan</span>
+              <strong id="ke-val-a">137.9 kJ</strong>
+            </div>
+            <div class="bar-track"><div id="ke-bar-a" class="bar-fill-a" style="width:85%;"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;">
+              <span id="ke-label-b" style="color:#fda4af;font-weight:700;">B: Light E-Trike</span>
+              <strong id="ke-val-b">6.8 kJ</strong>
+            </div>
+            <div class="bar-track"><div id="ke-bar-b" class="bar-fill-b" style="width:15%;"></div></div>
+          </div>
+        </div>
+
+        <!-- Momentum Tug-of-War -->
+        <div class="card" style="display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:10px;font-weight:800;color:#e2e8f0;text-transform:uppercase;">Momentum Tug-of-War (&Delta;<i>v</i> Shock)</span>
+            <span style="font-size:10px;color:#94a3b8;">Lighter = Higher Shock</span>
+          </div>
+          <div class="grid-2">
+            <div class="stat-tile" style="text-align:left;padding:8px;border-color:rgba(56,189,248,0.35);">
+              <div style="font-size:10px;color:#38bdf8;font-weight:700;">Party A (&Delta;<i>v</i><sub>A</sub>)</div>
+              <div id="deltav-a" style="font-size:14px;font-weight:800;color:#fff;margin-top:2px;">12.3 km/h</div>
+              <div style="display:flex;justify-content:space-between;font-size:9.5px;color:#94a3b8;margin-top:2px;">
+                <span id="burden-a">Burden: 16%</span>
+                <span id="gforce-a" style="color:#7dd3fc;font-weight:700;">~4.6 G</span>
+              </div>
+            </div>
+            <div class="stat-tile" style="text-align:left;padding:8px;border-color:rgba(251,113,133,0.35);">
+              <div style="font-size:10px;color:#fb7185;font-weight:700;">Party B (&Delta;<i>v</i><sub>B</sub>)</div>
+              <div id="deltav-b" style="font-size:14px;font-weight:800;color:#fda4af;margin-top:2px;">62.7 km/h</div>
+              <div style="display:flex;justify-content:space-between;font-size:9.5px;color:#94a3b8;margin-top:2px;">
+                <span id="burden-b">Burden: 84%</span>
+                <span id="gforce-b" style="color:#fda4af;font-weight:700;">~23.7 G</span>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:3px;">
+              <span style="color:#7dd3fc;">A Absorbs: <strong id="split-a-txt">16%</strong></span>
+              <span style="color:#fda4af;">B Absorbs: <strong id="split-b-txt">84%</strong></span>
+            </div>
+            <div class="split-track">
+              <div id="split-bar-a" style="width:16%;background:#0ea5e9;height:100%;transition:width 0.2s;"></div>
+              <div id="split-bar-b" style="width:84%;background:#f43f5e;height:100%;transition:width 0.2s;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: SETUP (ROAD, PARTY A, PARTY B, CASE STUDIES) -->
+      <div id="pane-setup" class="tab-pane">
+        <!-- Accordion 1: Road & Standards -->
+        <div class="acc-item open">
+          <button type="button" class="acc-btn">
+            <span class="acc-title">1. Road &amp; Standards</span>
+            <div class="acc-right">
+              <span id="summary-road-badge" class="pill-badge pill-amber">2-Way &bull; 30 km/h &bull; Dry</span>
+              <span class="acc-arrow">&#9660;</span>
+            </div>
+          </button>
+          <div class="acc-body">
+            <div class="grid-2">
+              <div>
+                <span class="field-label">Road Flow</span>
+                <div class="seg-group">
+                  <button id="btn-2way" type="button" class="seg-btn active-sky">2-Way</button>
+                  <button id="btn-1way" type="button" class="seg-btn">1-Way</button>
+                </div>
+              </div>
+              <div>
+                <span class="field-label">Asphalt Surface</span>
+                <div class="seg-group">
+                  <button id="btn-dry" type="button" class="seg-btn active-amber">Dry (&mu;=0.75)</button>
+                  <button id="btn-wet" type="button" class="seg-btn">Wet (&mu;=0.45)</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="infra-box">
+              <label class="infra-row" for="sidewalk">
+                <span>Sidewalk</span>
+                <select id="sidewalk" class="compact-select">
+                  <option value="none">None &middot; walk in traffic lane</option>
+                  <option value="raised" selected>Raised sidewalk</option>
+                  <option value="protected">Raised + strong bollards</option>
+                </select>
+              </label>
+              <label class="infra-row" for="bike-lane">
+                <span>Bike / LEV</span>
+                <select id="bike-lane" class="compact-select">
+                  <option value="none">None &middot; ride in traffic lane</option>
+                  <option value="painted" selected>Painted bike lane</option>
+                  <option value="protected">Protected &middot; strong bollards</option>
+                </select>
+              </label>
+              <label class="check-label">
+                <input id="chk-crosswalk" type="checkbox" checked />
+                <span>Marked crosswalk</span>
+              </label>
+              <p style="margin:0;font-size:10px;color:#94a3b8;line-height:1.35;">
+                Raised sidewalks separate walking space. Paint and curbs allow vehicle encroachment in this model. Strong bollard rows are modeled as intact barriers with gaps at crossings, without a crash rating.
+              </p>
+            </div>
+
+            <div>
+              <div class="slider-head">
+                <label for="road-limit-slider" style="color:#cbd5e1;font-weight:600;">Road Max Speed Limit</label>
+                <strong id="road-limit-val" style="color:#fbbf24;">30 km/h</strong>
+              </div>
+              <input id="road-limit-slider" type="range" min="10" max="100" step="10" value="30" />
+              <div class="preset-grid">
+                <button type="button" data-limit="20" class="mini-btn limit-preset">20 Brgy/School</button>
+                <button type="button" data-limit="30" class="mini-btn limit-preset highlight">30 City/LEV</button>
+                <button type="button" data-limit="40" class="mini-btn limit-preset">40 Through</button>
+                <button type="button" data-limit="60" class="mini-btn limit-preset">60 Nat&apos;l</button>
+                <button type="button" data-limit="80" class="mini-btn limit-preset">80 Hwy</button>
+                <button type="button" data-limit="100" class="mini-btn limit-preset">100 Expwy</button>
+              </div>
+              <p id="road-limit-desc" style="margin:6px 0 0;font-size:10px;color:#94a3b8;line-height:1.35;">
+                JMC 2018-001: City &amp; Municipal Streets / Safe System VRU Zone (Max 30 km/h).
+              </p>
+            </div>
+
+            <div>
+              <label for="collision-type" class="field-label">Scenario</label>
+              <select id="collision-type" class="mobile-select">
+                <option value="head_on">1. Head-On Collision (180&deg;)</option>
+                <option value="rear_end">2. Rear-End Collision (0&deg;)</option>
+                <option value="t_bone">3. T-Bone / Side-Impact (90&deg;)</option>
+                <option value="sideswipe">4. Sideswipe / Lane Encroachment</option>
+                <option value="vru_encroach">5. Bike Lane / Sidewalk Encroachment</option>
+              </select>
+              <div id="crossing-distance-row" class="hidden" style="margin-top:8px;font-size:10.5px;color:#cbd5e1;">
+                <div class="slider-head">
+                  <label for="crossing-distance">Party B starting distance from Party A&rsquo;s path</label>
+                  <strong id="crossing-distance-val" style="color:#fda4af;">10 m</strong>
+                </div>
+                <input id="crossing-distance" type="range" min="0" max="35" step="0.1" value="10" />
+                <p style="margin:2px 0 0;font-size:10px;color:#94a3b8;">Party B crosses at road level through the opening in the bollard rows.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Accordion 2: Party A -->
+        <div class="acc-item sky open">
+          <button type="button" class="acc-btn">
+            <span class="acc-title" style="color:#bae6fd;"><span class="dot-a"></span> 2. Party A</span>
+            <div class="acc-right">
+              <span id="summary-a-badge" class="pill-badge pill-sky">Sedan &bull; 50 km/h &bull; 1,430 kg</span>
+              <span class="acc-arrow">&#9660;</span>
+            </div>
+          </button>
+          <div class="acc-body">
+            <div class="row-flex">
+              <select id="select-party-a" class="mobile-select" style="flex:1;"></select>
+              <span id="badge-limit-a" class="limit-badge limit-over">+20 OVER</span>
+            </div>
+            <div id="class-tag-a" style="font-size:10.5px;color:#7dd3fc;">LTO Category M1 (Light Passenger)</div>
+
+            <div>
+              <div class="slider-head">
+                <label for="speed-a">Speed (<i>v</i><sub>A</sub>)</label>
+                <strong id="speed-a-val" style="color:#7dd3fc;">50 km/h</strong>
+              </div>
+              <input id="speed-a" type="range" min="0" max="100" step="1" value="50" />
+            </div>
+
+            <div>
+              <div class="slider-head">
+                <label for="pax-a">Occupants (65 kg/pax)</label>
+                <strong id="pax-a-val">2 pax (+130 kg)</strong>
+              </div>
+              <input id="pax-a" type="range" min="1" max="5" step="1" value="2" />
+              <div style="display:flex;justify-content:space-between;font-size:10px;color:#94a3b8;">
+                <span id="mass-a-breakdown">Base: 1,300 kg + Pax: 130 kg</span>
+                <strong id="gross-a-val" style="color:#fff;">Gross: 1,430 kg</strong>
+              </div>
+            </div>
+
+            <div id="cargo-wrap-a" class="check-row hidden">
+              <label class="check-label" style="color:#fcd34d;">
+                <input id="cargo-a" type="checkbox" checked />
+                <span>Loaded Freight Cargo (+14,805 kg)</span>
+              </label>
+            </div>
+
+            <div class="check-row">
+              <label class="check-label">
+                <input id="gear-a" type="checkbox" checked />
+                <span id="gear-a-label">3-Point Seatbelts &amp; Airbags</span>
+              </label>
+              <label class="check-label" title="Apply emergency braking from the start of the run">
+                <input id="brake-a" type="checkbox" />
+                <span>Pre-Brake</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Accordion 3: Party B -->
+        <div class="acc-item rose">
+          <button type="button" class="acc-btn">
+            <span class="acc-title" style="color:#fecdd3;"><span class="dot-b"></span> 3. Party B</span>
+            <div class="acc-right">
+              <span id="summary-b-badge" class="pill-badge pill-rose">Light E-Trike &bull; 25 km/h &bull; 280 kg</span>
+              <span class="acc-arrow">&#9660;</span>
+            </div>
+          </button>
+          <div class="acc-body">
+            <div class="row-flex">
+              <select id="select-party-b" class="mobile-select" style="flex:1;"></select>
+              <span id="badge-limit-b" class="limit-badge limit-ok">OK</span>
+            </div>
+            <div id="class-tag-b" style="font-size:10.5px;color:#fda4af;">LTO Category L2b / Light L4-L5</div>
+
+            <div>
+              <div class="slider-head">
+                <label for="speed-b">Speed (<i>v</i><sub>B</sub>)</label>
+                <strong id="speed-b-val" style="color:#fda4af;">25 km/h</strong>
+              </div>
+              <input id="speed-b" type="range" min="0" max="100" step="1" value="25" />
+            </div>
+
+            <div>
+              <div class="slider-head">
+                <label for="pax-b">Occupants (65 kg/pax)</label>
+                <strong id="pax-b-val">2 pax (+130 kg)</strong>
+              </div>
+              <input id="pax-b" type="range" min="1" max="2" step="1" value="2" />
+              <div style="display:flex;justify-content:space-between;font-size:10px;color:#94a3b8;">
+                <span id="mass-b-breakdown">Base: 150 kg + Pax: 130 kg</span>
+                <strong id="gross-b-val" style="color:#fff;">Gross: 280 kg</strong>
+              </div>
+            </div>
+
+            <div id="cargo-wrap-b" class="check-row hidden">
+              <label class="check-label" style="color:#fcd34d;">
+                <input id="cargo-b" type="checkbox" checked />
+                <span>Loaded Freight Cargo (+14,805 kg)</span>
+              </label>
+            </div>
+
+            <div class="check-row">
+              <label class="check-label">
+                <input id="gear-b" type="checkbox" checked />
+                <span id="gear-b-label">Roll-Cage / Speed Cap</span>
+              </label>
+              <label class="check-label" title="Apply emergency braking from the start of the run">
+                <input id="brake-b" type="checkbox" />
+                <span>Pre-Brake</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Accordion 4: Quick PH Case Studies -->
+        <div class="acc-item">
+          <button type="button" class="acc-btn">
+            <span class="acc-title">4. Quick PH Case Studies</span>
+            <div class="acc-right">
+              <span class="pill-badge pill-slate">6 Presets</span>
+              <span class="acc-arrow">&#9660;</span>
+            </div>
+          </button>
+          <div class="acc-body">
+            <button data-preset="etrike_vs_suv" type="button" class="case-btn preset-btn">
+              <strong style="color:#fcd34d;">Case 1:</strong> SUV (60 km/h) vs. Light E-Trike (20 km/h) Head-On
+            </button>
+            <button data-preset="lev_bike_lane" type="button" class="case-btn preset-btn">
+              <strong style="color:#6ee7b7;">Case 2:</strong> SafeTravelPH 30 km/h Bike vs. 25 km/h LEV Equivalence
+            </button>
+            <button data-preset="jeepney_crosswalk" type="button" class="case-btn preset-btn">
+              <strong style="color:#fda4af;">Case 3:</strong> Loaded Modern Jeepney (45 km/h) vs. Pedestrian
+            </button>
+            <button data-preset="truck_rear_end" type="button" class="case-btn preset-btn">
+              <strong style="color:#7dd3fc;">Case 4:</strong> 10-Wheeler Truck (70 km/h) vs. Sedan (40 km/h) Rear-End
+            </button>
+            <button data-preset="cyclist_pedestrian" type="button" class="case-btn preset-btn">
+              <strong style="color:#6ee7b7;">Case 5:</strong> Cyclist (20 km/h) vs. crossing pedestrian (5 km/h)
+            </button>
+            <button data-preset="car_pedestrian" type="button" class="case-btn preset-btn">
+              <strong style="color:#fda4af;">Case 6:</strong> Car (50 km/h) vs. crossing pedestrian (5 km/h)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: SAFETY & RISK -->
+      <div id="pane-risk" class="tab-pane">
+        <div class="card" style="display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:10px;font-weight:800;color:#e2e8f0;text-transform:uppercase;">Stopping Distance (<i>d</i> = <i>vt</i><sub>r</sub> + <i>v</i>&sup2;/2&mu;<i>g</i>)</span>
+            <span style="font-size:10px;color:#fcd34d;font-weight:700;">1.5s Reaction</span>
+          </div>
+          <div class="grid-2">
+            <div class="stat-tile" style="text-align:left;padding:9px;border-color:rgba(56,189,248,0.35);">
+              <div style="font-size:10px;color:#7dd3fc;font-weight:700;">Party A Total Stop</div>
+              <div id="stop-dist-a" style="font-size:15px;font-weight:800;color:#fff;margin-top:2px;">34.2 m</div>
+              <div id="stop-breakdown-a" style="font-size:9.5px;color:#94a3b8;margin-top:2px;">React 20.8m + Brake 13.4m</div>
+            </div>
+            <div class="stat-tile" style="text-align:left;padding:9px;border-color:rgba(251,113,133,0.35);">
+              <div style="font-size:10px;color:#fda4af;font-weight:700;">Party B Total Stop</div>
+              <div id="stop-dist-b" style="font-size:15px;font-weight:800;color:#fff;margin-top:2px;">13.7 m</div>
+              <div id="stop-breakdown-b" style="font-size:9.5px;color:#94a3b8;margin-top:2px;">React 10.4m + Brake 3.3m</div>
+            </div>
+          </div>
+          <p style="margin:0;font-size:10px;color:#94a3b8;line-height:1.35;">
+            The yellow and red zones show Party A&apos;s reference stopping distance with a 1.5-second reaction. Pre-Brake applies braking immediately in playback.
+          </p>
+        </div>
+
+        <div class="card" style="display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:10px;font-weight:800;color:#e2e8f0;text-transform:uppercase;">Vulnerable User Fatality Risk</span>
+            <strong id="vru-fatality-risk" style="font-size:14px;color:#fb7185;">68.4%</strong>
+          </div>
+          <div class="bar-track" style="height:10px;">
+            <div id="vru-risk-bar" class="bar-fill-risk" style="width:68%;"></div>
+          </div>
+          <p style="margin:0;font-size:10.5px;color:#94a3b8;line-height:1.4;">
+            Derived from Ros&eacute;n &amp; Sander (2009) biomechanical fatality curves. Above 30 km/h impact speed, pedestrian and cyclist fatality probability rises steeply.
+          </p>
+        </div>
+
+        <div class="card card-emerald" style="display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:10px;font-weight:800;color:#6ee7b7;text-transform:uppercase;">SafeTravelPH Energy Equivalence</span>
+            <span class="pill-badge pill-emerald">Bicycle Baseline</span>
+          </div>
+          <p style="margin:0;font-size:11px;color:#e2e8f0;line-height:1.4;">
+            To carry no more crash energy than an 80 kg cyclist at <strong>30 km/h (2.78 kJ)</strong> or in a <strong>20 km/h bike lane (1.23 kJ)</strong>, Party A (<span id="equiv-mass-a">1,430 kg</span>) must cap its speed at:
+          </p>
+          <div class="grid-2">
+            <div class="stat-tile" style="border-color:rgba(16,185,129,0.4);">
+              <div class="stat-k">MATCH 30 KM/H BIKE</div>
+              <div id="equiv-speed-30" class="stat-v" style="color:#6ee7b7;font-size:14px;">7.1 km/h</div>
+            </div>
+            <div class="stat-tile" style="border-color:rgba(16,185,129,0.4);">
+              <div class="stat-k">MATCH 20 KM/H LANE</div>
+              <div id="equiv-speed-20" class="stat-v" style="color:#fcd34d;font-size:14px;">4.7 km/h</div>
+            </div>
+          </div>
+          <p id="policy-insight" style="margin:0;padding-top:7px;border-top:1px solid rgba(16,185,129,0.28);font-size:10.5px;color:#e2e8f0;line-height:1.4;">
+            Because kinetic energy scales with mass, heavy vehicles cannot safely mix with bicycles or light e-trikes without physical lane separation.
+          </p>
+        </div>
+      </div>
+
+      <!-- TAB 4: CHALLENGES -->
+      <div id="pane-edu" class="tab-pane">
+        <div class="card" style="background:rgba(49,46,129,0.38);border-color:rgba(129,140,248,0.45);display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div>
+            <div style="font-size:12px;font-weight:800;color:#c7d2fe;">Road Safety Engineer Missions</div>
+            <div style="font-size:10px;color:#94a3b8;">Load a scenario, tune sliders in Setup, and verify!</div>
+          </div>
+          <span id="challenge-score" class="pill-badge" style="background:#4f46e5;color:#fff;font-weight:800;">0 / 4 Done</span>
+        </div>
+
+        <div id="challenge-feedback" class="hidden" style="padding:9px 10px;border-radius:10px;font-size:11px;line-height:1.4;"></div>
+
+        <!-- Mission 1 -->
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <strong style="font-size:11.5px;color:#7dd3fc;">Mission 1: Safe City Crosswalk</strong>
+            <span id="mission-status-1" class="pill-badge pill-slate">Pending</span>
+          </div>
+          <p style="margin:0;font-size:10.5px;color:#cbd5e1;line-height:1.38;">
+            A Sedan approaches a Pedestrian at a city crosswalk. Adjust speed &amp; road limits so VRU Fatality Risk is <strong>under 10%</strong>.
+          </p>
+          <div class="mission-btns">
+            <button data-mission-load="1" type="button" class="m-btn m-btn-load">Load Scenario</button>
+            <button data-mission-check="1" type="button" class="m-btn m-btn-check">Check Solution</button>
+          </div>
+        </div>
+
+        <!-- Mission 2 -->
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <strong style="font-size:11.5px;color:#6ee7b7;">Mission 2: EVIDA / Bike Lane Cap</strong>
+            <span id="mission-status-2" class="pill-badge pill-slate">Pending</span>
+          </div>
+          <p style="margin:0;font-size:10.5px;color:#cbd5e1;line-height:1.38;">
+            Set Party A as a <strong>Light E-Trike (1 rider)</strong> and cap its speed so its pre-impact kinetic energy is <strong>&le; 2.78 kJ</strong> (bicycle baseline).
+          </p>
+          <div class="mission-btns">
+            <button data-mission-load="2" type="button" class="m-btn m-btn-load">Load Scenario</button>
+            <button data-mission-check="2" type="button" class="m-btn m-btn-check">Check Solution</button>
+          </div>
+        </div>
+
+        <!-- Mission 3 -->
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <strong style="font-size:11.5px;color:#fcd34d;">Mission 3: Rainy Jeepney Braking</strong>
+            <span id="mission-status-3" class="pill-badge pill-slate">Pending</span>
+          </div>
+          <p style="margin:0;font-size:10.5px;color:#cbd5e1;line-height:1.38;">
+            On <strong>Wet Asphalt (&mu;=0.45)</strong>, keep a Loaded Modern Jeepney&apos;s total stopping distance <strong>under 25.0 meters</strong>.
+          </p>
+          <div class="mission-btns">
+            <button data-mission-load="3" type="button" class="m-btn m-btn-load">Load Scenario</button>
+            <button data-mission-check="3" type="button" class="m-btn m-btn-check">Check Solution</button>
+          </div>
+        </div>
+
+        <!-- Mission 4 -->
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <strong style="font-size:11.5px;color:#fda4af;">Mission 4: Safe Intersection T-Bone</strong>
+            <span id="mission-status-4" class="pill-badge pill-slate">Pending</span>
+          </div>
+          <p style="margin:0;font-size:10.5px;color:#cbd5e1;line-height:1.38;">
+            In a <strong>T-Bone intersection</strong> between an SUV and a Tricycle, lower speeds until Dissipated Crash Energy is <strong>under 25.0 kJ</strong>.
+          </p>
+          <div class="mission-btns">
+            <button data-mission-load="4" type="button" class="m-btn m-btn-load">Load Scenario</button>
+            <button data-mission-check="4" type="button" class="m-btn m-btn-check">Check Solution</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- BOTTOM MOBILE NAVIGATION BAR -->
+    <nav id="bottom-tabs" aria-label="Crash Studio Views">
+      <button data-pane="pane-lab" type="button" class="nav-tab active">
+        <span class="tab-ico">&#9889;</span>
+        <span class="tab-lbl">Crash Lab</span>
+      </button>
+      <button data-pane="pane-setup" type="button" class="nav-tab">
+        <span class="tab-ico">&#9881;</span>
+        <span class="tab-lbl">Setup</span>
+      </button>
+      <button data-pane="pane-risk" type="button" class="nav-tab">
+        <span class="tab-ico">&#128737;</span>
+        <span class="tab-lbl">Safety &amp; Risk</span>
+      </button>
+      <button data-pane="pane-edu" type="button" class="nav-tab">
+        <span class="tab-ico">&#127919;</span>
+        <span class="tab-lbl">Missions</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- REFERENCES & RESEARCH SOURCES MODAL -->
+  <div id="refs-modal" role="dialog" aria-modal="true" aria-labelledby="refs-title">
+    <div class="refs-sheet">
+      <div class="refs-head">
+        <div>
+          <div id="refs-title" style="font-size:12px;font-weight:800;color:#f8fafc;text-transform:uppercase;">References &amp; Scientific Sources</div>
+          <div style="font-size:10px;color:#94a3b8;">SafeTravelPH Crash Studio &bull; Empirical Foundations</div>
+        </div>
+        <button id="btn-close-refs" type="button" class="btn-refs" style="color:#f8fafc;">Close &times;</button>
+      </div>
+      <div class="refs-body">
+        <div class="ref-card primary">
+          <div style="font-size:10px;font-weight:800;color:#6ee7b7;text-transform:uppercase;margin-bottom:3px;">1. Primary Policy Analysis &bull; SafeTravelPH (Nov 29, 2025)</div>
+          <strong style="color:#fff;">DOTr-LTO Impounding Confusion: Why the Philippines Needs Smart, Data-Driven Rules for E-Trikes and E-Bikes.</strong>
+          <a href="https://www.safetravelph.org/post/dotr-lto-impounding-confusion-why-philippines-needs-smart-data-driven-rule-for-e-trikes-e-bikes" target="_blank" rel="noopener noreferrer">
+            https://www.safetravelph.org/post/dotr-lto-impounding-confusion-why-philippines-needs-smart-data-driven-rule-for-e-trikes-e-bikes &nearr;
+          </a>
+        </div>
+        <div class="ref-card">
+          <strong style="color:#fff;">2. Republic Act No. 4136</strong> &mdash; Land Transportation and Traffic Code (Speed Limits &amp; Road Classifications).
+          <a href="https://lto.gov.ph/" target="_blank" rel="noopener noreferrer">https://lto.gov.ph/ &nearr;</a>
+        </div>
+        <div class="ref-card">
+          <strong style="color:#fff;">3. DOTr&ndash;DPWH&ndash;DILG Joint Memorandum Circular No. 2018-001</strong> &mdash; Guidelines and Standards for the Classifications of Roads and Setting of Speed Limits Under RA 4136.
+          <a href="https://dotr.gov.ph/" target="_blank" rel="noopener noreferrer">https://dotr.gov.ph/ &nearr;</a>
+        </div>
+        <div class="ref-card">
+          <strong style="color:#fff;">4. Republic Act No. 11697</strong> &mdash; Electric Vehicle Industry Development Act (EVIDA) &amp; Light Electric Vehicle (LEV &le;50 kg) Exemptions.
+          <a href="https://doe.gov.ph/" target="_blank" rel="noopener noreferrer">https://doe.gov.ph/ &nearr;</a>
+        </div>
+        <div class="ref-card">
+          <strong style="color:#fff;">5. Ros&eacute;n, E., &amp; Sander, U. (2009).</strong> Pedestrian fatality risk as a function of car impact speed. <em>Accident Analysis &amp; Prevention</em>, 41(3), 536&ndash;542.
+          <a href="https://doi.org/10.1016/j.aap.2009.02.002" target="_blank" rel="noopener noreferrer">https://doi.org/10.1016/j.aap.2009.02.002 &nearr;</a>
+        </div>
+        <div class="ref-card">
+          <strong style="color:#fff;">6. Kim, E., Muennig, P., &amp; Rosen, Z. (2017).</strong> Vision Zero: A toolkit for road safety in the modern era. <em>Injury Epidemiology</em>, 4.
+          <a href="https://doi.org/10.1186/s40621-016-0098-z" target="_blank" rel="noopener noreferrer">https://doi.org/10.1186/s40621-016-0098-z &nearr;</a>
+        </div>
+        <div class="ref-card">
+          <strong style="color:#fff;">7. Schepers, J. P., et al. (2014).</strong> The safety of electrically assisted bicycles compared to classic bicycles. <em>Accident Analysis &amp; Prevention</em>, 73, 174&ndash;180.
+          <a href="https://doi.org/10.1016/j.aap.2014.09.010" target="_blank" rel="noopener noreferrer">https://doi.org/10.1016/j.aap.2014.09.010 &nearr;</a>
+        </div>
+        <div class="ref-card">
+          <strong style="color:#fff;">8. Zhou, N., et al. (2024).</strong> Analysis of road traffic accidents and casualties associated with electric bikes and bicycles in Guangzhou, China. <em>Heliyon</em>, 10, e29961.
+          <a href="https://doi.org/10.1016/j.heliyon.2024.e29961" target="_blank" rel="noopener noreferrer">https://doi.org/10.1016/j.heliyon.2024.e29961 &nearr;</a>
+        </div>
+        <div class="ref-card">
+          <strong style="color:#fff;">9. Wu, Z., Zeng, X., &amp; Wang, L. (2020).</strong> A New Traffic Conflict Measure for Electric Bicycles at Intersections. <em>Promet - Traffic&amp;Transportation</em>, 32(3), 309&ndash;320.
+          <a href="https://doi.org/10.7307/ptt.v32i3.3222" target="_blank" rel="noopener noreferrer">https://doi.org/10.7307/ptt.v32i3.3222 &nearr;</a>
+        </div>
+        <div style="margin-top:6px;padding-top:10px;border-top:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:10px;color:#94a3b8;">
+          <span>&copy; 2025&ndash;2026 <strong style="color:#e2e8f0;">SafeTravelPH</strong></span>
+          <a href="https://www.safetravelph.org/" target="_blank" rel="noopener noreferrer" style="color:#34d399;text-decoration:underline;">safetravelph.org &nearr;</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const $ = (id) => document.getElementById(id);
+
+      // Lightweight 3D Vector Math (Zero external Three.js dependency)
+      const V3 = {
+        create: (x = 0, y = 0, z = 0) => ({ x, y, z }),
+        add: (a, b) => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z }),
+        sub: (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z }),
+        scale: (a, s) => ({ x: a.x * s, y: a.y * s, z: a.z * s }),
+        addScaled: (a, b, s) => ({ x: a.x + b.x * s, y: a.y + b.y * s, z: a.z + b.z * s }),
+        dot: (a, b) => a.x * b.x + a.y * b.y + a.z * b.z,
+        lenSq: (a) => a.x * a.x + a.y * a.y + a.z * a.z,
+        len: (a) => Math.hypot(a.x, a.y, a.z)
+      };
+
+      // =========================================================================
+      // 1. PHILIPPINE ROAD USER & VEHICLE DATABASE (ALL 11 CLASSES)
+      // =========================================================================
+      const VEHICLE_CATALOG = [
+        {
+          id: 'pedestrian',
+          name: 'Pedestrian (Adult)',
+          category: 'Vulnerable Road User (VRU)',
+          curbMass: 65,
+          minPax: 1,
+          maxPax: 1,
+          defaultPax: 1,
+          paxMass: 0,
+          gearLabel: 'High-Vis / Crosswalk Alert',
+          vru: true,
+          length: 0.6,
+          width: 0.6,
+          height: 1.72
+        },
+        {
+          id: 'cyclist',
+          name: 'Cyclist (Bicycle)',
+          category: 'Non-Motorized Vehicle (Bike Lane)',
+          curbMass: 15,
+          minPax: 1,
+          maxPax: 1,
+          defaultPax: 1,
+          paxMass: 65,
+          gearLabel: 'Bicycle Helmet & Lights',
+          vru: true,
+          length: 1.75,
+          width: 0.65,
+          height: 1.55
+        },
+        {
+          id: 'lev_ebike',
+          name: 'LEV / E-Bike (≤50 kg)',
+          category: 'EVIDA-Exempt / LTO L1-L2a (≤30 kph)',
+          curbMass: 45,
+          minPax: 1,
+          maxPax: 1,
+          defaultPax: 1,
+          paxMass: 65,
+          gearLabel: 'Helmet & Speed Limiter (25 kph)',
+          vru: true,
+          length: 1.8,
+          width: 0.72,
+          height: 1.55
+        },
+        {
+          id: 'motorcycle',
+          name: 'Motorcycle',
+          category: 'LTO Category L3 (>50 kph 2-Wheeler)',
+          curbMass: 120,
+          minPax: 1,
+          maxPax: 2,
+          defaultPax: 2,
+          paxMass: 65,
+          gearLabel: 'DOT/ICC Full-Face Helmet',
+          vru: true,
+          length: 2.0,
+          width: 0.78,
+          height: 1.5
+        },
+        {
+          id: 'light_etrike',
+          name: 'Light E-Trike',
+          category: 'LTO Category L2b / Light L4-L5',
+          curbMass: 150,
+          minPax: 1,
+          maxPax: 2,
+          defaultPax: 2,
+          paxMass: 65,
+          gearLabel: 'Roll-Cage / 20 kph Speed Cap',
+          vru: false,
+          length: 2.3,
+          width: 1.15,
+          height: 1.65
+        },
+        {
+          id: 'tricycle',
+          name: 'Tricycle / Utility E-Trike',
+          category: 'LTO Category L4-L5 (Motorized / Heavy EV)',
+          curbMass: 350,
+          minPax: 1,
+          maxPax: 6,
+          defaultPax: 4,
+          paxMass: 65,
+          gearLabel: 'Sidecar Frame & Helmet',
+          vru: false,
+          length: 2.5,
+          width: 1.55,
+          height: 1.75
+        },
+        {
+          id: 'sedan',
+          name: 'Passenger Sedan',
+          category: 'LTO Category M1 (Light Passenger)',
+          curbMass: 1300,
+          minPax: 1,
+          maxPax: 5,
+          defaultPax: 2,
+          paxMass: 65,
+          gearLabel: '3-Point Seatbelts & Airbags',
+          vru: false,
+          length: 4.4,
+          width: 1.8,
+          height: 1.48
+        },
+        {
+          id: 'suv',
+          name: 'SUV / Pickup / AUV',
+          category: 'LTO Category M1 / N1 (High Hood)',
+          curbMass: 2000,
+          minPax: 1,
+          maxPax: 7,
+          defaultPax: 3,
+          paxMass: 65,
+          gearLabel: 'Seatbelts, Airbags & ABS',
+          vru: false,
+          length: 4.85,
+          width: 1.92,
+          height: 1.82
+        },
+        {
+          id: 'jeepney',
+          name: 'PUJ / Modern Jeepney',
+          category: 'LTO Category M2 (Public Utility)',
+          curbMass: 2500,
+          minPax: 1,
+          maxPax: 22,
+          defaultPax: 18,
+          paxMass: 65,
+          gearLabel: 'Speed Limiter & Handrails',
+          vru: false,
+          length: 5.8,
+          width: 2.05,
+          height: 2.35
+        },
+        {
+          id: 'bus',
+          name: 'City Bus',
+          category: 'LTO Category M3 (Heavy Transit)',
+          curbMass: 9000,
+          minPax: 1,
+          maxPax: 60,
+          defaultPax: 45,
+          paxMass: 65,
+          gearLabel: 'ABS, Retarder & Speed Limiter',
+          vru: false,
+          length: 10.4,
+          width: 2.5,
+          height: 3.1
+        },
+        {
+          id: 'truck',
+          name: 'Loaded 10-Wheeler Truck',
+          category: 'LTO Category N3 (Heavy Freight)',
+          curbMass: 10000,
+          minPax: 1,
+          maxPax: 3,
+          defaultPax: 3,
+          paxMass: 65,
+          cargoMass: 14805,
+          gearLabel: 'Air Brakes & Underride Guard',
+          vru: false,
+          length: 9.8,
+          width: 2.55,
+          height: 3.35
+        }
+      ];
+
+      const ROAD_LIMIT_DESCRIPTIONS = {
+        10: 'Shared Pedestrian / Shared-Use Zone (Max 10 km/h).',
+        20: 'JMC 2018-001: Crowded Streets, Barangay Roads & School Zones (Max 20 km/h).',
+        30: 'JMC 2018-001: City & Municipal Streets / Safe System VRU Zone (Max 30 km/h).',
+        40: 'RA 4136 / JMC 2018-001: Through Streets & Provincial Open Roads (Max 40 km/h).',
+        50: 'RA 4136: National Tertiary Roads / Heavy Truck & Bus Urban Cap (Max 50 km/h).',
+        60: 'JMC 2018-001: National Secondary Roads & Divided Arterial Highways (Max 60 km/h).',
+        70: 'National Primary Highway Transition Zone (Max 70 km/h).',
+        80: 'RA 4136: National Primary Highways / Expressway Bus & Truck Limit (Max 80 km/h).',
+        90: 'Expressway Mid-Tier Zone (Max 90 km/h).',
+        100: 'Expressway Car/SUV Maximum Speed Limit (NLEX / SLEX / SCTEX / TPLEX: 100 km/h).'
+      };
+
+      // =========================================================================
+      // 2. APPLICATION STATE
+      // =========================================================================
+      const state = {
+        roadWay: '2way',
+        surface: 'dry',
+        sidewalk: 'raised',
+        bikeLane: 'painted',
+        crossingDistance: 10,
+        hasCrosswalk: true,
+        roadLimitKph: 30,
+        collisionType: 'head_on',
+        partyA: {
+          typeId: 'sedan',
+          speedKph: 50,
+          pax: 2,
+          cargo: true,
+          gear: true,
+          preBrake: false
+        },
+        partyB: {
+          typeId: 'light_etrike',
+          speedKph: 25,
+          pax: 2,
+          cargo: true,
+          gear: true,
+          preBrake: false
+        },
+        simMode: 'idle',
+        slowMo: false,
+        camMode: 'iso',
+        simTime: 0,
+        impactTriggered: false,
+        shakeIntensity: 0,
+        completedMissions: new Set(),
+        full3d: false
+      };
+
+      function getVehicleSpec(id) {
+        return VEHICLE_CATALOG.find((v) => v.id === id) || VEHICLE_CATALOG[0];
+      }
+
+      // =========================================================================
+      // 3. CONTINUOUS MULTI-BOX COLLISION SOLVER (PURE JS SAT)
+      // =========================================================================
+      function getVehiclePartBoxes(typeId) {
+        if (typeId === 'pedestrian') {
+          return [{ cx: 0, cz: 0, hw: 0.21, hl: 0.14, low: 0.02, high: 1.68 }];
+        }
+        if (typeId === 'cyclist' || typeId === 'lev_ebike' || typeId === 'motorcycle') {
+          const isMoto = typeId === 'motorcycle';
+          const len = isMoto ? 1.95 : 1.75;
+          const wid = isMoto ? 0.55 : 0.42;
+          return [
+            { cx: 0, cz: 0, hw: wid * 0.35, hl: len * 0.425, low: 0.17, high: 0.59 },
+            { cx: 0, cz: -0.08, hw: 0.19, hl: 0.16, low: 0.73, high: 1.57 }
+          ];
+        }
+        if (typeId === 'light_etrike' || typeId === 'tricycle') {
+          const isHeavy = typeId === 'tricycle';
+          const len = isHeavy ? 2.45 : 2.2;
+          const wid = isHeavy ? 1.48 : 1.12;
+          return [{ cx: 0, cz: 0, hw: wid * 0.5, hl: len * 0.5, low: 0.23, high: 1.6 }];
+        }
+        if (typeId === 'sedan' || typeId === 'suv') {
+          const isSuv = typeId === 'suv';
+          const len = isSuv ? 4.75 : 4.35;
+          const wid = isSuv ? 1.9 : 1.78;
+          const bodyH = isSuv ? 0.76 : 0.6;
+          return [{ cx: 0, cz: 0, hw: wid * 0.5, hl: len * 0.5, low: 0.32, high: 0.32 + bodyH + 0.55 }];
+        }
+        if (typeId === 'jeepney') {
+          return [
+            { cx: 0, cz: 1.95, hw: 0.85, hl: 0.75, low: 0.37, high: 1.19 },
+            { cx: 0, cz: -0.72, hw: 1.01, hl: 2.03, low: 0.38, high: 1.86 }
+          ];
+        }
+        if (typeId === 'bus') {
+          return [{ cx: 0, cz: 0, hw: 1.225, hl: 5.0, low: 0.45, high: 3.0 }];
+        }
+        // Loaded 10-Wheeler Truck
+        return [
+          { cx: 0, cz: 3.3, hw: 1.225, hl: 1.15, low: 0.46, high: 2.7 },
+          { cx: 0, cz: -1.35, hw: 1.25, hl: 3.4, low: 0.5, high: 3.0 }
+        ];
+      }
+
+      const brakeRate = () => (state.surface === 'dry' ? 0.75 : 0.45) * 9.81;
+      let trajectory = null;
+
+      function makePath(party, x, z, yaw, elevation = 0) {
+        const origin = V3.create(x, elevation, z);
+        const forward = V3.create(Math.sin(yaw), 0, Math.cos(yaw));
+        const right = V3.create(Math.cos(yaw), 0, -Math.sin(yaw));
+        const v = party.speedKph / 3.6;
+        const decel = party.preBrake ? brakeRate() : 0;
+        const stop = v === 0 ? 0 : decel ? v / decel : Infinity;
+        const parts = getVehiclePartBoxes(party.typeId).map((box) => ({
+          offset: V3.addScaled(V3.scale(right, box.cx), forward, box.cz),
+          half: V3.create(box.hw, (box.high - box.low) * 0.5, box.hl),
+          low: box.low + elevation,
+          high: box.high + elevation,
+          right,
+          forward
+        }));
+
+        function position(t) {
+          const elapsed = Math.min(t, stop);
+          return V3.addScaled(origin, forward, elapsed * (v - (decel * elapsed) / 2));
+        }
+
+        function speed(t) {
+          return t >= stop ? 0 : Math.max(0, v - decel * t);
+        }
+
+        function timeToDistance(d) {
+          if (!v || v * v < 2 * decel * d) return Infinity;
+          return (2 * d) / (v + Math.sqrt(v * v - 2 * decel * d));
+        }
+
+        return { origin, forward, right, parts, yaw, stop, decel, position, speed, timeToDistance };
+      }
+
+      function projectedRadius(part, axis) {
+        return part.half.x * Math.abs(V3.dot(part.right, axis)) + part.half.z * Math.abs(V3.dot(part.forward, axis));
+      }
+
+      function contactPoint(a, b, pa, pb, t, normal) {
+        const tangent = V3.create(normal.z, 0, -normal.x);
+        function face(path, part, sign) {
+          let point = V3.add(path.position(t), part.offset);
+          let span = 0;
+          for (const [dir, size] of [[part.right, part.half.x], [part.forward, part.half.z]]) {
+            const dot = V3.dot(dir, normal);
+            if (Math.abs(dot) < 1e-8) span += size;
+            else point = V3.addScaled(point, dir, sign * Math.sign(dot) * size);
+          }
+          const u = V3.dot(point, tangent);
+          return { min: u - span, max: u + span, depth: V3.dot(point, normal) };
+        }
+        const fa = face(a, pa, 1);
+        const fb = face(b, pb, -1);
+        const u = (Math.max(fa.min, fb.min) + Math.min(fa.max, fb.max)) / 2;
+        const point = V3.addScaled(V3.scale(tangent, u), normal, fa.depth);
+        point.y = (Math.max(pa.low, pb.low) + Math.min(pa.high, pb.high)) / 2;
+        return point;
+      }
+
+      function firstContact(a, b, end) {
+        const axes = [a.right, a.forward, b.right, b.forward];
+        const times = [0, ...[a.stop, b.stop].filter((t) => t > 0 && t < end), end].sort((x, y) => x - y);
+        for (let i = 1; i < times.length; i++) {
+          const start = times[i - 1];
+          const duration = times[i] - start;
+          if (duration <= 0) continue;
+          const separation = V3.sub(b.position(start), a.position(start));
+          const motion = axes.map((axis) => {
+            const da = V3.dot(a.forward, axis);
+            const db = V3.dot(b.forward, axis);
+            const v = b.speed(start) * db - a.speed(start) * da;
+            const q = ((start < a.stop ? a.decel * da : 0) - (start < b.stop ? b.decel * db : 0)) / 2;
+            return { axis, v, q };
+          });
+          let earliest = Infinity;
+          let point = null;
+          let count = 0;
+          for (const pa of a.parts) {
+            for (const pb of b.parts) {
+              if (pa.high <= pb.low || pb.high <= pa.low) continue;
+              const delta = V3.sub(V3.add(separation, pb.offset), pa.offset);
+              const gaps = motion.map(({ axis, v, q }) => ({
+                axis,
+                v,
+                q,
+                c: V3.dot(delta, axis),
+                r: projectedRadius(pa, axis) + projectedRadius(pb, axis)
+              }));
+              for (const { axis, v, q, c, r } of gaps) {
+                for (const sign of [-1, 1]) {
+                  const offset = c - sign * r;
+                  let t;
+                  if (Math.abs(q) < 1e-10) {
+                    if (v * sign >= -1e-9) continue;
+                    t = -offset / v;
+                  } else {
+                    const discriminant = v * v - 4 * q * offset;
+                    if (discriminant <= 1e-12) continue;
+                    t = (-v - sign * Math.sqrt(discriminant)) / (2 * q);
+                  }
+                  if (t < -1e-9 || t > duration + 1e-9 || t > earliest + 1e-9) continue;
+                  t = Math.max(0, Math.min(t, duration));
+                  if (
+                    !gaps.every((g) => {
+                      const d = g.c + t * (g.v + t * g.q);
+                      return Math.abs(d) < g.r - 1e-9 || (Math.abs(d) <= g.r + 1e-9 && d * (g.v + 2 * t * g.q) < 0);
+                    })
+                  ) {
+                    continue;
+                  }
+                  const p = contactPoint(a, b, pa, pb, start + t, V3.scale(axis, sign));
+                  if (t < earliest - 1e-9) {
+                    earliest = t;
+                    point = p;
+                    count = 1;
+                  } else {
+                    point = V3.add(point, p);
+                    count++;
+                  }
+                }
+              }
+            }
+          }
+          if (point) return { time: start + earliest, point: V3.scale(point, 1 / count) };
+        }
+        return null;
+      }
+
+      function parallelRoute(party, trafficLane) {
+        if (party.typeId === 'pedestrian' && state.sidewalk !== 'none') return [6.9, 0.12];
+        if (['cyclist', 'lev_ebike'].includes(party.typeId) && state.bikeLane !== 'none') return [4.55, 0];
+        return [trafficLane, 0];
+      }
+
+      function barrierOpening() {
+        if (state.collisionType === 't_bone' || state.collisionType === 'vru_encroach') return 4.35;
+        return state.hasCrosswalk ? 2.1 : 0;
+      }
+
+      function barrierLines() {
+        const lines = [];
+        if (state.bikeLane === 'protected') lines.push({ x: 3.62, y: 0, name: 'bike-lane' });
+        if (state.sidewalk === 'protected') {
+          for (const side of [-1, 1]) lines.push({ x: side * 5.72, y: 0.12, name: 'sidewalk' });
+        }
+        return lines;
+      }
+
+      function isMotorVehicle(party) {
+        return !['pedestrian', 'cyclist', 'lev_ebike'].includes(party.typeId);
+      }
+
+      function firstBarrierContact(paths, limit) {
+        const opening = barrierOpening();
+        const segments = opening ? [[-75, -opening], [opening, 75]] : [[-75, 75]];
+        let first = null;
+        for (const [path, party] of paths) {
+          if (!isMotorVehicle(party)) continue;
+          for (const { x, y, name } of barrierLines()) {
+            for (const [start, end] of segments) {
+              const wallOrigin = V3.create(x, 0, (start + end) / 2);
+              const wallRight = V3.create(1, 0, 0);
+              const wallForward = V3.create(0, 0, 1);
+              const wall = {
+                origin: wallOrigin,
+                right: wallRight,
+                forward: wallForward,
+                stop: 0,
+                decel: 0,
+                speed: () => 0,
+                position: () => wallOrigin,
+                parts: [
+                  {
+                    offset: V3.create(0, 0, 0),
+                    half: V3.create(0.13, 0.5, (end - start) / 2),
+                    low: y,
+                    high: y + 1,
+                    right: wallRight,
+                    forward: wallForward
+                  }
+                ]
+              };
+              const hit = firstContact(path, wall, first ? first.time : limit);
+              if (hit) first = { time: hit.time, name };
+            }
+          }
+        }
+        return first;
+      }
+
+      function planRun() {
+        const mode = state.collisionType;
+        const lane = -1.8;
+        const [ax, ay] = parallelRoute(state.partyA, lane);
+        const [bx, by] = parallelRoute(state.partyB, mode === 'sideswipe' ? 1.4 : lane);
+        let startA = [ax, -22, 0, ay];
+        let startB = [bx, 22, Math.PI, by];
+
+        if (mode === 'rear_end') {
+          startA = [ax, -24, 0, ay];
+          startB = [bx, -6, 0, by];
+        } else if (mode === 't_bone') {
+          startB = [ax - state.crossingDistance, 0, Math.PI / 2, 0];
+        } else if (mode === 'sideswipe') {
+          startA = [ax, -22, isMotorVehicle(state.partyA) ? 0.14 : 0, ay];
+          startB = state.roadWay === '2way' ? [bx, 22, Math.PI, by] : [bx, -10, 0, by];
+        } else if (mode === 'vru_encroach') {
+          const [targetX, targetY] = parallelRoute(state.partyB, 1.6);
+          const riderA = !isMotorVehicle(state.partyA);
+          const initialX = riderA ? parallelRoute(state.partyA, 1.6)[0] : 1.6;
+          const elevationA = riderA ? ay : 0;
+          const yaw = riderA || targetX === initialX ? 0 : 0.25;
+          const clearance = (getVehicleSpec(state.partyA.typeId).length + getVehicleSpec(state.partyB.typeId).length) / 2;
+          startA = [initialX, -20, yaw, elevationA];
+          startB = [targetX, -20 + Math.max(6, clearance + 0.5), 0, targetY];
+        }
+
+        const a = makePath(state.partyA, ...startA);
+        const b = makePath(state.partyB, ...startB);
+
+        function streetEnd(p) {
+          const alongZ = Math.abs(p.forward.z) > 1e-8 ? (80 - Math.sign(p.forward.z) * p.origin.z) / Math.abs(p.forward.z) : Infinity;
+          const alongX = Math.abs(p.forward.x) > 1e-8 ? ((mode === 't_bone' ? 55 : 8) - p.origin.x) / p.forward.x : Infinity;
+          return p.timeToDistance(Math.min(alongZ, alongX));
+        }
+
+        const limit = Math.min(streetEnd(a), streetEnd(b), Math.max(a.stop, b.stop));
+        const barrier = firstBarrierContact([[a, state.partyA], [b, state.partyB]], limit);
+        const hit = firstContact(a, b, barrier ? barrier.time : limit);
+        if (hit) return { a, b, hit, end: hit.time };
+        if (barrier) return { a, b, hit: null, barrier, end: barrier.time };
+
+        const coast = Math.max(...[a.stop, b.stop].filter(Number.isFinite), 0);
+        const delta = V3.sub(b.position(coast), a.position(coast));
+        const rel = V3.addScaled(V3.scale(b.forward, b.speed(coast)), a.forward, -a.speed(coast));
+        const closest = V3.lenSq(rel) > 1e-10 ? Math.max(0, -V3.dot(delta, rel) / V3.lenSq(rel)) : 0;
+        const end = Math.min(limit, Math.max(2.5, coast + closest + 1));
+        return { a, b, hit: null, end };
+      }
+
+      // =========================================================================
+      // 4. SELF-CONTAINED 3D PERSPECTIVE CANVAS RENDERER
+      // =========================================================================
+      const stageWrap = $('stage-wrap');
+      const canvas = $('sim-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const cam = {
+        yaw: 0.72,
+        pitch: 0.56,
+        dist: 27,
+        targetX: 0,
+        targetY: 0.9,
+        targetZ: 0,
+        fov: 48
+      };
+
+      const simActors = {
+        a: { x: -1.8, y: 0, z: -22, vx: 0, vz: 0, rotY: 0, tiltZ: 0 },
+        b: { x: -1.8, y: 0, z: 22, vx: 0, vz: 0, rotY: Math.PI, tiltZ: 0 }
+      };
+
+      let particles = [];
+      let shockwave = null;
+
+      function project3D(wx, wy, wz, w, h, eyeX, eyeY, eyeZ, fwdX, fwdY, fwdZ, rightX, rightY, rightZ, upX, upY, upZ, focal) {
+        const dx = wx - eyeX;
+        const dy = wy - eyeY;
+        const dz = wz - eyeZ;
+        const cz = dx * fwdX + dy * fwdY + dz * fwdZ;
+        if (cz <= 0.25) return null;
+        const cx = dx * rightX + dy * rightY + dz * rightZ;
+        const cy = dx * upX + dy * upY + dz * upZ;
+        const scale = focal / cz;
+        return {
+          x: w * 0.5 + cx * scale,
+          y: h * 0.52 - cy * scale,
+          z: cz,
+          scale
+        };
+      }
+
+      function getCameraBasis(w, h) {
+        let tx = cam.targetX;
+        let ty = cam.targetY;
+        let tz = cam.targetZ;
+        let ex, ey, ez;
+
+        if (state.camMode === 'followA') {
+          ex = simActors.a.x - Math.sin(simActors.a.rotY) * 10.5;
+          ey = simActors.a.y + 4.6;
+          ez = simActors.a.z - Math.cos(simActors.a.rotY) * 10.5;
+          tx = simActors.a.x + Math.sin(simActors.a.rotY) * 3.5;
+          ty = simActors.a.y + 1.1;
+          tz = simActors.a.z + Math.cos(simActors.a.rotY) * 3.5;
+        } else if (state.camMode === 'povA') {
+          const specA = getVehicleSpec(state.partyA.typeId);
+          ex = simActors.a.x + Math.sin(simActors.a.rotY) * specA.length * 0.22;
+          ey = simActors.a.y + Math.max(1.45, specA.height * 0.8);
+          ez = simActors.a.z + Math.cos(simActors.a.rotY) * specA.length * 0.22;
+          tx = simActors.a.x + Math.sin(simActors.a.rotY) * 16;
+          ty = simActors.a.y + 1.15;
+          tz = simActors.a.z + Math.cos(simActors.a.rotY) * 16;
+        } else {
+          const cosP = Math.cos(cam.pitch);
+          ex = tx + cam.dist * cosP * Math.sin(cam.yaw);
+          ey = ty + cam.dist * Math.sin(cam.pitch);
+          ez = tz + cam.dist * cosP * Math.cos(cam.yaw);
+        }
+
+        if (state.shakeIntensity > 0.005) {
+          ex += (Math.random() - 0.5) * state.shakeIntensity;
+          ey += (Math.random() - 0.5) * state.shakeIntensity;
+        }
+
+        let fwdX = tx - ex;
+        let fwdY = ty - ey;
+        let fwdZ = tz - ez;
+        const fLen = Math.hypot(fwdX, fwdY, fwdZ) || 1;
+        fwdX /= fLen;
+        fwdY /= fLen;
+        fwdZ /= fLen;
+
+        let rightX = -fwdZ;
+        let rightY = 0;
+        let rightZ = fwdX;
+        const rLen = Math.hypot(rightX, rightY, rightZ) || 1;
+        rightX /= rLen;
+        rightZ /= rLen;
+
+        const upX = rightY * fwdZ - rightZ * fwdY;
+        const upY = rightZ * fwdX - rightX * fwdZ;
+        const upZ = rightX * fwdY - rightY * fwdX;
+
+        const focal = (h * 0.5) / Math.tan((cam.fov * Math.PI) / 360);
+
+        return (wx, wy, wz) =>
+          project3D(wx, wy, wz, w, h, ex, ey, ez, fwdX, fwdY, fwdZ, rightX, rightY, rightZ, upX, upY, upZ, focal);
+      }
+
+      function fillQuad(proj, pts, fillStyle, strokeStyle) {
+        const p2 = pts.map((p) => proj(p[0], p[1], p[2]));
+        if (p2.some((p) => !p)) return;
+        ctx.beginPath();
+        ctx.moveTo(p2[0].x, p2[0].y);
+        for (let i = 1; i < p2.length; i++) ctx.lineTo(p2[i].x, p2[i].y);
+        ctx.closePath();
+        if (fillStyle) {
+          ctx.fillStyle = fillStyle;
+          ctx.fill();
+        }
+        if (strokeStyle) {
+          ctx.strokeStyle = strokeStyle;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+
+      function drawExtrudedBox(proj, cx, cy, cz, w, h, l, yaw, topCol, sideCol, frontCol) {
+        const hw = w * 0.5;
+        const hh = h * 0.5;
+        const hl = l * 0.5;
+        const cosY = Math.cos(yaw);
+        const sinY = Math.sin(yaw);
+
+        const local = [
+          [-hw, -hh, -hl],
+          [hw, -hh, -hl],
+          [hw, -hh, hl],
+          [-hw, -hh, hl],
+          [-hw, hh, -hl],
+          [hw, hh, -hl],
+          [hw, hh, hl],
+          [-hw, hh, hl]
+        ];
+
+        const world = local.map(([lx, ly, lz]) => [
+          cx + lx * cosY + lz * sinY,
+          cy + ly,
+          cz - lx * sinY + lz * cosY
+        ]);
+
+        const faces = [
+          { idx: [4, 5, 6, 7], col: topCol },
+          { idx: [0, 1, 5, 4], col: frontCol },
+          { idx: [2, 3, 7, 6], col: frontCol },
+          { idx: [1, 2, 6, 5], col: sideCol },
+          { idx: [3, 0, 4, 7], col: sideCol }
+        ];
+
+        const projectedFaces = faces
+          .map((f) => {
+            const pts = f.idx.map((i) => proj(world[i][0], world[i][1], world[i][2]));
+            if (pts.some((p) => !p)) return null;
+            const avgZ = pts.reduce((acc, p) => acc + p.z, 0) / pts.length;
+            return { pts, avgZ, col: f.col };
+          })
+          .filter(Boolean)
+          .sort((a, b) => b.avgZ - a.avgZ);
+
+        for (const f of projectedFaces) {
+          ctx.beginPath();
+          ctx.moveTo(f.pts[0].x, f.pts[0].y);
+          for (let i = 1; i < f.pts.length; i++) ctx.lineTo(f.pts[i].x, f.pts[i].y);
+          ctx.closePath();
+          ctx.fillStyle = f.col;
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(15,23,42,0.45)';
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+        }
+      }
+
+      function drawVehicle3D(proj, actor, spec, isPartyA, hasGear) {
+        const baseCol = isPartyA ? '#0ea5e9' : '#f43f5e';
+        const darkCol = isPartyA ? '#0369a1' : '#be123c';
+        const lightCol = isPartyA ? '#38bdf8' : '#fb7185';
+        const x = actor.x;
+        const y0 = actor.y || 0;
+        const z = actor.z;
+        const yaw = actor.rotY;
+
+        if (spec.id === 'pedestrian') {
+          drawExtrudedBox(proj, x, y0 + 0.38, z, 0.32, 0.72, 0.28, yaw, '#1e293b', '#0f172a', '#1e293b');
+          drawExtrudedBox(proj, x, y0 + 1.05, z, 0.42, 0.62, 0.28, yaw, lightCol, baseCol, darkCol);
+          drawExtrudedBox(proj, x, y0 + 1.54, z, 0.28, 0.28, 0.28, yaw, hasGear ? '#facc15' : '#fdba74', hasGear ? '#eab308' : '#fb923c', '#f59e0b');
+          return;
+        }
+
+        if (spec.id === 'cyclist' || spec.id === 'lev_ebike' || spec.id === 'motorcycle') {
+          const isMoto = spec.id === 'motorcycle';
+          const len = isMoto ? 1.95 : 1.75;
+          const wid = isMoto ? 0.55 : 0.42;
+          drawExtrudedBox(proj, x, y0 + 0.38, z, wid * 0.7, 0.42, len * 0.85, yaw, baseCol, darkCol, lightCol);
+          drawExtrudedBox(proj, x, y0 + 1.02, z - Math.cos(yaw) * 0.08, 0.38, 0.58, 0.32, yaw, lightCol, baseCol, darkCol);
+          drawExtrudedBox(proj, x, y0 + 1.44, z - Math.cos(yaw) * 0.08, 0.26, 0.26, 0.26, yaw, hasGear ? '#facc15' : '#fdba74', '#eab308', '#f59e0b');
+          return;
+        }
+
+        if (spec.id === 'light_etrike' || spec.id === 'tricycle') {
+          const isHeavy = spec.id === 'tricycle';
+          const len = isHeavy ? 2.45 : 2.2;
+          const wid = isHeavy ? 1.48 : 1.12;
+          drawExtrudedBox(proj, x, y0 + 0.52, z, wid, 0.58, len, yaw, baseCol, darkCol, lightCol);
+          drawExtrudedBox(proj, x, y0 + 1.22, z - Math.cos(yaw) * 0.1, wid * 0.92, 0.75, len * 0.78, yaw, lightCol, '#1e293b', '#0f172a');
+          return;
+        }
+
+        if (spec.id === 'sedan' || spec.id === 'suv') {
+          const isSuv = spec.id === 'suv';
+          const len = isSuv ? 4.75 : 4.35;
+          const wid = isSuv ? 1.9 : 1.78;
+          const bodyH = isSuv ? 0.76 : 0.6;
+          const cabinH = isSuv ? 0.66 : 0.52;
+          drawExtrudedBox(proj, x, y0 + 0.32 + bodyH * 0.5, z, wid, bodyH, len, yaw, lightCol, darkCol, baseCol);
+          drawExtrudedBox(
+            proj,
+            x - Math.sin(yaw) * 0.22,
+            y0 + 0.32 + bodyH + cabinH * 0.48,
+            z - Math.cos(yaw) * 0.22,
+            wid * 0.86,
+            cabinH,
+            len * (isSuv ? 0.64 : 0.52),
+            yaw,
+            baseCol,
+            '#0f172a',
+            '#1e293b'
+          );
+          return;
+        }
+
+        if (spec.id === 'jeepney') {
+          const len = 5.65;
+          const wid = 2.02;
+          drawExtrudedBox(proj, x + Math.sin(yaw) * 1.95, y0 + 0.78, z + Math.cos(yaw) * 1.95, wid * 0.84, 0.82, 1.5, yaw, lightCol, darkCol, baseCol);
+          drawExtrudedBox(proj, x - Math.sin(yaw) * 0.72, y0 + 1.12, z - Math.cos(yaw) * 0.72, wid, 1.48, len * 0.72, yaw, '#facc15', darkCol, baseCol);
+          return;
+        }
+
+        if (spec.id === 'bus') {
+          drawExtrudedBox(proj, x, y0 + 1.72, z, 2.45, 2.55, 10.0, yaw, lightCol, darkCol, baseCol);
+          drawExtrudedBox(proj, x, y0 + 2.15, z, 2.48, 0.85, 9.3, yaw, '#0f172a', '#0f172a', '#1e293b');
+          return;
+        }
+
+        // Loaded 10-Wheeler Truck
+        drawExtrudedBox(proj, x + Math.sin(yaw) * 3.3, y0 + 1.58, z + Math.cos(yaw) * 3.3, 2.45, 2.25, 2.3, yaw, lightCol, darkCol, baseCol);
+        drawExtrudedBox(proj, x - Math.sin(yaw) * 1.35, y0 + 1.75, z - Math.cos(yaw) * 1.35, 2.5, 2.5, 6.8, yaw, '#475569', '#334155', '#1e293b');
+      }
+
+      function renderScene() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = stageWrap.clientWidth || 360;
+        const h = stageWrap.clientHeight || 230;
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        // Sky gradient
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+        skyGrad.addColorStop(0, '#071124');
+        skyGrad.addColorStop(0.55, '#0f2342');
+        skyGrad.addColorStop(1, '#13271e');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        const proj = getCameraBasis(w, h);
+        const roadCol = state.surface === 'wet' ? '#172235' : '#263246';
+
+        // Ground & Main Asphalt Road
+        fillQuad(proj, [[-55, -0.02, -75], [55, -0.02, -75], [55, -0.02, 75], [-55, -0.02, 75]], '#12261d');
+        fillQuad(proj, [[-5.6, 0, -75], [5.6, 0, -75], [5.6, 0, 75], [-5.6, 0, 75]], roadCol);
+
+        // Cross Street for T-Bone or VRU Encroachment
+        if (state.collisionType === 't_bone' || state.collisionType === 'vru_encroach') {
+          fillQuad(proj, [[-45, 0.002, -4.2], [45, 0.002, -4.2], [45, 0.002, 4.2], [-45, 0.002, 4.2]], roadCol);
+        }
+
+        // Raised Sidewalks (with crossing gap when active)
+        const gap = barrierOpening();
+        const swSegments = gap ? [[-75, -gap], [gap, 75]] : [[-75, 75]];
+        if (state.sidewalk !== 'none') {
+          for (const side of [-1, 1]) {
+            const xIn = side * 5.6;
+            const xOut = side * 8.2;
+            for (const [z0, z1] of swSegments) {
+              fillQuad(proj, [[xIn, 0.12, z0], [xOut, 0.12, z0], [xOut, 0.12, z1], [xIn, 0.12, z1]], '#64748b');
+            }
+          }
+        }
+
+        // Center Markings
+        if (state.roadWay === '2way') {
+          fillQuad(proj, [[-0.2, 0.01, -72], [-0.08, 0.01, -72], [-0.08, 0.01, 72], [-0.2, 0.01, 72]], '#facc15');
+          fillQuad(proj, [[0.08, 0.01, -72], [0.2, 0.01, -72], [0.2, 0.01, 72], [0.08, 0.01, 72]], '#facc15');
+        } else {
+          for (let z = -66; z <= 66; z += 6) {
+            fillQuad(proj, [[-0.08, 0.01, z], [0.08, 0.01, z], [0.08, 0.01, z + 2.8], [-0.08, 0.01, z + 2.8]], '#f8fafc');
+          }
+        }
+
+        // Bike / LEV Lane
+        if (state.bikeLane !== 'none') {
+          fillQuad(proj, [[3.65, 0.01, -72], [5.45, 0.01, -72], [5.45, 0.01, 72], [3.65, 0.01, 72]], '#10b981');
+          fillQuad(proj, [[3.55, 0.012, -72], [3.68, 0.012, -72], [3.68, 0.012, 72], [3.55, 0.012, 72]], '#ffffff');
+        }
+
+        // Strong Bollard Rows (with crossing/junction gaps)
+        for (const { x, y } of barrierLines()) {
+          for (const [z0, z1] of swSegments) {
+            for (let z = z0 + 2; z <= z1 - 2; z += 4.5) {
+              drawExtrudedBox(proj, x, y + 0.45, z, 0.22, 0.9, 0.22, 0, '#fbbf24', '#334155', '#475569');
+            }
+          }
+        }
+
+        // Crosswalk Zebra Stripes
+        if (state.hasCrosswalk) {
+          for (let x = -4.6; x <= 4.6; x += 0.95) {
+            fillQuad(proj, [[x, 0.014, -1.5], [x + 0.5, 0.014, -1.5], [x + 0.5, 0.014, 1.5], [x, 0.014, 1.5]], '#f8fafc');
+          }
+        }
+
+        // 1:1 Stopping Distance Floor Zones for Party A (Yellow = Reaction, Red = Braking)
+        const m = computePhysicsMetrics();
+        const reactLen = m.reactDistA;
+        const brakeLen = m.brakeDistA;
+        const sinA = Math.sin(simActors.a.rotY);
+        const cosA = Math.cos(simActors.a.rotY);
+        const perpX = cosA;
+        const perpZ = -sinA;
+        const yZone = (simActors.a.y || 0) + 0.016;
+        const frontOffset = getVehiclePartBoxes(state.partyA.typeId).reduce((mx, b) => Math.max(mx, b.cz + b.hl), 0);
+
+        if (reactLen > 0.3) {
+          const s0 = frontOffset;
+          const s1 = s0 + reactLen;
+          fillQuad(
+            proj,
+            [
+              [simActors.a.x + sinA * s0 - perpX * 1.05, yZone, simActors.a.z + cosA * s0 - perpZ * 1.05],
+              [simActors.a.x + sinA * s0 + perpX * 1.05, yZone, simActors.a.z + cosA * s0 + perpZ * 1.05],
+              [simActors.a.x + sinA * s1 + perpX * 1.05, yZone, simActors.a.z + cosA * s1 + perpZ * 1.05],
+              [simActors.a.x + sinA * s1 - perpX * 1.05, yZone, simActors.a.z + cosA * s1 - perpZ * 1.05]
+            ],
+            'rgba(250, 204, 21, 0.32)'
+          );
+        }
+
+        if (brakeLen > 0.3) {
+          const s0 = frontOffset + reactLen;
+          const s1 = s0 + brakeLen;
+          fillQuad(
+            proj,
+            [
+              [simActors.a.x + sinA * s0 - perpX * 1.05, yZone + 0.001, simActors.a.z + cosA * s0 - perpZ * 1.05],
+              [simActors.a.x + sinA * s0 + perpX * 1.05, yZone + 0.001, simActors.a.z + cosA * s0 + perpZ * 1.05],
+              [simActors.a.x + sinA * s1 + perpX * 1.05, yZone + 0.001, simActors.a.z + cosA * s1 + perpZ * 1.05],
+              [simActors.a.x + sinA * s1 - perpX * 1.05, yZone + 0.001, simActors.a.z + cosA * s1 - perpZ * 1.05]
+            ],
+            'rgba(239, 68, 68, 0.36)'
+          );
+        }
+
+        // Upright Speed Limit Signs on Roadside
+        drawExtrudedBox(proj, -6.15, 1.5, -6, 0.09, 3.0, 0.09, 0, '#94a3b8', '#64748b', '#94a3b8');
+        const signPt = proj(-6.15, 2.75, -6);
+        if (signPt) {
+          const r = Math.max(11, Math.min(24, 0.56 * signPt.scale));
+          ctx.beginPath();
+          ctx.arc(signPt.x, signPt.y, r, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.lineWidth = Math.max(2.5, r * 0.22);
+          ctx.strokeStyle = '#dc2626';
+          ctx.stroke();
+          ctx.fillStyle = '#0f172a';
+          ctx.font = `800 ${Math.max(8, Math.round(r * 0.72))}px system-ui, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(state.roadLimitKph), signPt.x, signPt.y + 0.5);
+        }
+
+        if (state.roadWay === '2way') {
+          drawExtrudedBox(proj, 6.15, 1.5, 6, 0.09, 3.0, 0.09, 0, '#94a3b8', '#64748b', '#94a3b8');
+          const signOppPt = proj(6.15, 2.75, 6);
+          if (signOppPt) {
+            const r2 = Math.max(11, Math.min(24, 0.56 * signOppPt.scale));
+            ctx.beginPath();
+            ctx.arc(signOppPt.x, signOppPt.y, r2, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.lineWidth = Math.max(2.5, r2 * 0.22);
+            ctx.strokeStyle = '#dc2626';
+            ctx.stroke();
+            ctx.fillStyle = '#0f172a';
+            ctx.font = `800 ${Math.max(8, Math.round(r2 * 0.72))}px system-ui, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(String(state.roadLimitKph), signOppPt.x, signOppPt.y + 0.5);
+          }
+        }
+
+        // Roadside Buildings
+        for (let z = -45; z <= 45; z += 30) {
+          if (Math.abs(z) < 10) continue;
+          drawExtrudedBox(proj, -11.5, 3.2, z, 5.5, 6.4, 8.5, 0, '#334155', '#1e293b', '#0f172a');
+          drawExtrudedBox(proj, 11.5, 3.8, z, 5.5, 7.6, 8.5, 0, '#334155', '#1e293b', '#0f172a');
+        }
+
+        // Vehicles sorted back-to-front by camera depth
+        const pA = proj(simActors.a.x, 0.8, simActors.a.z);
+        const pB = proj(simActors.b.x, 0.8, simActors.b.z);
+        const drawOrder = [
+          { actor: simActors.a, spec: m.specA, isA: true, gear: state.partyA.gear, depth: pA ? pA.z : 999 },
+          { actor: simActors.b, spec: m.specB, isA: false, gear: state.partyB.gear, depth: pB ? pB.z : 999 }
+        ].sort((u, v) => v.depth - u.depth);
+
+        for (const item of drawOrder) {
+          drawVehicle3D(proj, item.actor, item.spec, item.isA, item.gear);
+        }
+
+        // Shockwave Ring
+        if (shockwave) {
+          const swPt = proj(shockwave.x, 0.08, shockwave.z);
+          if (swPt) {
+            ctx.beginPath();
+            ctx.arc(swPt.x, swPt.y, shockwave.r * swPt.scale, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(251, 113, 133, ${shockwave.alpha})`;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+          }
+        }
+
+        // Impact Particles
+        for (const pt of particles) {
+          const pp = proj(pt.x, pt.y, pt.z);
+          if (pp) {
+            ctx.fillStyle = pt.color;
+            const s = Math.max(2, 0.16 * pp.scale);
+            ctx.fillRect(pp.x - s * 0.5, pp.y - s * 0.5, s, s);
+          }
+        }
+
+        // Update Floating Screen Labels with Live Speed
+        const labelA = $('floating-label-a');
+        const labelB = $('floating-label-b');
+        const headA = proj(simActors.a.x, (simActors.a.y || 0) + m.specA.height + 0.45, simActors.a.z);
+        const headB = proj(simActors.b.x, (simActors.b.y || 0) + m.specB.height + 0.45, simActors.b.z);
+        const liveKphA = Math.round(Math.hypot(simActors.a.vx, simActors.a.vz) * 3.6);
+        const liveKphB = Math.round(Math.hypot(simActors.b.vx, simActors.b.vz) * 3.6);
+
+        if (headA && headA.x > 16 && headA.x < w - 16 && headA.y > 42 && headA.y < h - 22) {
+          labelA.style.display = 'block';
+          labelA.style.left = `${headA.x}px`;
+          labelA.style.top = `${headA.y}px`;
+          labelA.textContent = `A: ${m.specA.name.split(' (')[0]} • ${liveKphA} km/h`;
+        } else {
+          labelA.style.display = 'none';
+        }
+
+        if (headB && headB.x > 16 && headB.x < w - 16 && headB.y > 42 && headB.y < h - 22) {
+          labelB.style.display = 'block';
+          labelB.style.left = `${headB.x}px`;
+          labelB.style.top = `${headB.y}px`;
+          labelB.textContent = `B: ${m.specB.name.split(' (')[0]} • ${liveKphB} km/h`;
+        } else {
+          labelB.style.display = 'none';
+        }
+
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // 5. PHYSICS ENGINE (KINETIC ENERGY, MOMENTUM, STOPPING DISTANCE, ROSÉN-SANDER)
+      // =========================================================================
+      function computePhysicsMetrics() {
+        const specA = getVehicleSpec(state.partyA.typeId);
+        const specB = getVehicleSpec(state.partyB.typeId);
+
+        const paxMassA = specA.id === 'pedestrian' ? 0 : state.partyA.pax * specA.paxMass;
+        const paxMassB = specB.id === 'pedestrian' ? 0 : state.partyB.pax * specB.paxMass;
+        const cargoMassA = specA.id === 'truck' && state.partyA.cargo ? specA.cargoMass : 0;
+        const cargoMassB = specB.id === 'truck' && state.partyB.cargo ? specB.cargoMass : 0;
+
+        const massA = specA.curbMass + paxMassA + cargoMassA;
+        const massB = specB.curbMass + paxMassB + cargoMassB;
+
+        const mu = state.surface === 'dry' ? 0.75 : 0.45;
+        const g = 9.81;
+        const reactionTime = 1.5;
+
+        const vA0 = state.partyA.speedKph / 3.6;
+        const vB0 = state.partyB.speedKph / 3.6;
+
+        const reactDistA = vA0 * reactionTime;
+        const brakeDistA = (vA0 * vA0) / (2 * mu * g);
+        const stopDistA = reactDistA + brakeDistA;
+
+        const reactDistB = vB0 * reactionTime;
+        const brakeDistB = (vB0 * vB0) / (2 * mu * g);
+        const stopDistB = reactDistB + brakeDistB;
+
+        const hasContact = Boolean(trajectory && trajectory.hit);
+        const t = hasContact ? trajectory.hit.time : 0;
+        const vA_imp = trajectory ? trajectory.a.speed(t) : vA0;
+        const vB_imp = trajectory ? trajectory.b.speed(t) : vB0;
+
+        const keA_kj = (0.5 * massA * vA_imp * vA_imp) / 1000;
+        const keB_kj = (0.5 * massB * vB_imp * vB_imp) / 1000;
+
+        const vRel = hasContact
+          ? V3.len(V3.addScaled(V3.scale(trajectory.a.forward, vA_imp), trajectory.b.forward, -vB_imp))
+          : 0;
+        const angleFactor = { head_on: 1, rear_end: 0.85, t_bone: 0.95, sideswipe: 0.35, vru_encroach: 0.8 }[state.collisionType] || 1.0;
+
+        const reducedMass = (massA * massB) / (massA + massB);
+        const dissipatedKe_kj = (0.5 * reducedMass * vRel * vRel * angleFactor) / 1000;
+
+        const deltaV_A_ms = (massB / (massA + massB)) * vRel * angleFactor;
+        const deltaV_B_ms = (massA / (massA + massB)) * vRel * angleFactor;
+
+        const deltaV_A_kph = deltaV_A_ms * 3.6;
+        const deltaV_B_kph = deltaV_B_ms * 3.6;
+
+        const burdenA_pct = (massB / (massA + massB)) * 100;
+        const burdenB_pct = (massA / (massA + massB)) * 100;
+
+        const pulseSec = 0.12;
+        const gearMitigationA = state.partyA.gear ? 0.78 : 1.0;
+        const gearMitigationB = state.partyB.gear ? 0.78 : 1.0;
+        const gForceA = (deltaV_A_ms / (pulseSec * g)) * gearMitigationA;
+        const gForceB = (deltaV_B_ms / (pulseSec * g)) * gearMitigationB;
+
+        const effectiveImpactKph = Math.max(deltaV_A_kph, deltaV_B_kph);
+        const anyVru = specA.vru || specB.vru;
+        let rawFatality = 1 / (1 + Math.exp(6.9 - 0.092 * effectiveImpactKph));
+        if (!anyVru) {
+          rawFatality *= 0.38;
+        }
+        if ((specA.vru && state.partyA.gear) || (specB.vru && state.partyB.gear)) {
+          rawFatality *= 0.76;
+        }
+        const fatalityPct = hasContact ? Math.min(99.9, Math.max(0.1, rawFatality * 100)) : 0;
+
+        let severityLabel = hasContact ? 'MINOR / PROPERTY' : 'NO COLLISION';
+        let severityTheme = 'emerald';
+        if (dissipatedKe_kj >= 150 || fatalityPct >= 55) {
+          severityLabel = 'CATASTROPHIC / LETHAL';
+          severityTheme = 'rose';
+        } else if (dissipatedKe_kj >= 45 || fatalityPct >= 25) {
+          severityLabel = 'SEVERE TRAUMA RISK';
+          severityTheme = 'amber';
+        } else if (dissipatedKe_kj >= 10 || fatalityPct >= 8) {
+          severityLabel = 'MODERATE INJURY';
+          severityTheme = 'yellow';
+        }
+
+        return {
+          specA,
+          specB,
+          paxMassA,
+          paxMassB,
+          cargoMassA,
+          cargoMassB,
+          massA,
+          massB,
+          hasContact,
+          mu,
+          reactDistA,
+          brakeDistA,
+          stopDistA,
+          reactDistB,
+          brakeDistB,
+          stopDistB,
+          keA_kj,
+          keB_kj,
+          vRelKph: vRel * 3.6,
+          dissipatedKe_kj,
+          deltaV_A_kph,
+          deltaV_B_kph,
+          burdenA_pct,
+          burdenB_pct,
+          gForceA,
+          gForceB,
+          fatalityPct,
+          severityLabel,
+          severityTheme
+        };
+      }
+
+      // =========================================================================
+      // 6. ACTOR TRAJECTORIES & IMPACT SIMULATION
+      // =========================================================================
+      function placeActors(t) {
+        for (const key of ['a', 'b']) {
+          const actor = simActors[key];
+          const path = trajectory[key];
+          const p = path.position(t);
+          const spd = path.speed(t);
+          actor.x = p.x;
+          actor.y = p.y;
+          actor.z = p.z;
+          actor.vx = path.forward.x * spd;
+          actor.vz = path.forward.z * spd;
+          actor.rotY = path.yaw;
+          actor.tiltZ = 0;
+        }
+      }
+
+      function resetActorPositions() {
+        state.simMode = 'idle';
+        state.simTime = 0;
+        state.impactTriggered = false;
+        state.shakeIntensity = 0;
+        particles = [];
+        shockwave = null;
+        trajectory = planRun();
+        placeActors(0);
+        $('btn-play-label').textContent = 'Run Simulation';
+        $('sim-status-dot').className = 'status-dot';
+        $('sim-status-text').innerHTML = 'Ready &mdash; Tap <strong>Run Simulation</strong> (drag 3D stage to orbit)';
+        $('challenge-feedback').classList.add('hidden');
+      }
+
+      function spawnImpactEffects(pt, energyKj) {
+        const count = Math.min(60, Math.ceil(4 * Math.sqrt(energyKj)));
+        const intensity = Math.min(1, Math.sqrt(energyKj / 10));
+        const cols = ['#facc15', '#f97316', '#ef4444', '#38bdf8', '#e2e8f0'];
+        for (let i = 0; i < count; i++) {
+          const speed = 2.5 * intensity + Math.random() * Math.min(15, Math.sqrt(energyKj) * 0.8);
+          const theta = Math.random() * Math.PI * 2;
+          particles.push({
+            x: pt.x,
+            y: pt.y + Math.random() * 0.35,
+            z: pt.z,
+            vx: Math.cos(theta) * speed,
+            vy: 3 * intensity + Math.random() * 6,
+            vz: Math.sin(theta) * speed,
+            color: cols[i % cols.length],
+            life: 0.9 + Math.random() * 0.6
+          });
+        }
+        if (energyKj >= 2) {
+          shockwave = {
+            x: pt.x,
+            z: pt.z,
+            r: 0.4,
+            maxR: Math.min(12, 2.5 + Math.sqrt(energyKj) * 0.45),
+            alpha: 0.9
+          };
+        }
+      }
+
+      function startSimulation() {
+        if (state.simMode === 'running') return;
+        if (state.simMode !== 'idle') {
+          resetActorPositions();
+        }
+        state.simMode = 'running';
+        $('btn-play-label').textContent = 'Running...';
+        $('sim-status-dot').className = 'status-dot running';
+        $('sim-status-text').textContent = 'Simulation active • Tracking both parties for contact.';
+        updateAllUI();
+      }
+
+      function finishRun() {
+        const hit = trajectory.hit;
+        if (!hit) {
+          state.simMode = 'clear';
+          $('btn-play-label').textContent = 'Replay';
+          $('sim-status-dot').className = 'status-dot';
+          const stopped = !simActors.a.vx && !simActors.a.vz && !simActors.b.vx && !simActors.b.vz;
+          $('sim-status-text').textContent = trajectory.barrier
+            ? `No collision between parties • The ${trajectory.barrier.name} bollards intercept the vehicle in this model.`
+            : stopped
+            ? 'No collision • Both parties are stationary and separated.'
+            : 'No collision • The parties do not meet on this road segment.';
+          updateAllUI();
+          return;
+        }
+
+        state.impactTriggered = true;
+        state.simMode = 'impacted';
+        const m = computePhysicsMetrics();
+
+        const totM = m.massA + m.massB;
+        const comVx = (simActors.a.vx * m.massA + simActors.b.vx * m.massB) / totM;
+        const comVz = (simActors.a.vz * m.massA + simActors.b.vz * m.massB) / totM;
+
+        simActors.a.vx = comVx;
+        simActors.a.vz = comVz;
+        simActors.b.vx = comVx;
+        simActors.b.vz = comVz;
+
+        spawnImpactEffects(hit.point, m.dissipatedKe_kj);
+        state.shakeIntensity = Math.min(0.9, Math.sqrt(m.dissipatedKe_kj) * 0.035);
+
+        $('btn-play-label').textContent = 'Replay Crash';
+        $('sim-status-dot').className = 'status-dot impacted';
+        $('sim-status-text').innerHTML =
+          `<strong>IMPACT!</strong> <span style="color:#fcd34d;font-weight:800;">${formatCrashEnergy(m.dissipatedKe_kj).replace('<', '&lt;')} kJ</span> &bull; ` +
+          `Party B &Delta;v: <span style="color:#fda4af;font-weight:800;">${m.deltaV_B_kph.toFixed(1)} km/h</span>`;
+        updateAllUI();
+      }
+
+      function stepSimulation(rawDt) {
+        const dt = Math.max(0, Math.min(rawDt, 0.1)) * (state.slowMo ? 0.25 : 1.0);
+
+        if (state.simMode === 'running') {
+          state.simTime = Math.min(trajectory.end, state.simTime + dt);
+          placeActors(state.simTime);
+          if (state.simTime >= trajectory.end) finishRun();
+        } else if (state.simMode === 'impacted') {
+          const damp = Math.pow(0.08, dt);
+          const stepFactor = (damp - 1) / Math.log(0.08);
+          simActors.a.x += simActors.a.vx * stepFactor;
+          simActors.a.z += simActors.a.vz * stepFactor;
+          simActors.b.x += simActors.b.vx * stepFactor;
+          simActors.b.z += simActors.b.vz * stepFactor;
+          simActors.a.vx *= damp;
+          simActors.a.vz *= damp;
+          simActors.b.vx *= damp;
+          simActors.b.vz *= damp;
+        }
+
+        if (shockwave) {
+          shockwave.r += dt * 14;
+          shockwave.alpha = Math.max(0, 1 - shockwave.r / shockwave.maxR);
+          if (shockwave.r >= shockwave.maxR) shockwave = null;
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life -= dt;
+          p.vy -= 18 * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.z += p.vz * dt;
+          if (p.y < 0.06) {
+            p.y = 0.06;
+            p.vy *= -0.4;
+          }
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        if (state.shakeIntensity > 0.005) {
+          state.shakeIntensity *= Math.pow(0.03, dt);
+        }
+      }
+
+      // =========================================================================
+      // 7. UI BINDING & LIVE TELEMETRY UPDATES
+      // =========================================================================
+      function formatCrashEnergy(energy) {
+        return energy > 0 && energy < 0.1 ? '<0.1' : energy.toFixed(1);
+      }
+
+      function populateVehicleDropdowns() {
+        const selA = $('select-party-a');
+        const selB = $('select-party-b');
+        selA.innerHTML = '';
+        selB.innerHTML = '';
+
+        VEHICLE_CATALOG.forEach((v) => {
+          const optA = document.createElement('option');
+          optA.value = v.id;
+          optA.textContent = `${v.name} (${v.curbMass.toLocaleString()} kg)`;
+          selA.appendChild(optA);
+
+          const optB = document.createElement('option');
+          optB.value = v.id;
+          optB.textContent = `${v.name} (${v.curbMass.toLocaleString()} kg)`;
+          selB.appendChild(optB);
+        });
+
+        selA.value = state.partyA.typeId;
+        selB.value = state.partyB.typeId;
+      }
+
+      function syncPassengerSliderConstraints(partyKey) {
+        const party = state[partyKey];
+        const spec = getVehicleSpec(party.typeId);
+        const suffix = partyKey === 'partyA' ? 'a' : 'b';
+        const slider = $(`pax-${suffix}`);
+        const gearLabel = $(`gear-${suffix}-label`);
+        const cargoWrap = $(`cargo-wrap-${suffix}`);
+
+        slider.min = spec.minPax;
+        slider.max = spec.maxPax;
+        if (party.pax < spec.minPax) party.pax = spec.minPax;
+        if (party.pax > spec.maxPax) party.pax = spec.maxPax;
+        slider.value = party.pax;
+        slider.disabled = spec.minPax === spec.maxPax;
+
+        gearLabel.textContent = spec.gearLabel;
+        if (cargoWrap) {
+          cargoWrap.classList.toggle('hidden', spec.id !== 'truck');
+        }
+      }
+
+      function updateAllUI() {
+        const m = computePhysicsMetrics();
+
+        $('crossing-distance-row').classList.toggle('hidden', state.collisionType !== 't_bone');
+        $('crossing-distance-val').textContent = `${state.crossingDistance} m`;
+        $('ke-when').textContent = m.hasContact ? 'Pre-impact' : 'Starting';
+        $('telemetry-outcome').textContent = m.hasContact
+          ? (state.impactTriggered ? 'Contact recorded in this run.' : 'Modeled values at predicted contact.')
+          : 'No contact between parties predicted for this setup.';
+
+        const wayTxt = state.roadWay === '2way' ? '2-Way' : '1-Way';
+        const surfShort = state.surface === 'dry' ? 'Dry' : 'Wet';
+        const surfFormula = state.surface === 'dry' ? 'Dry (μ=0.75)' : 'Wet (μ=0.45)';
+        $('header-road-summary').innerHTML =
+          `${wayTxt} &bull; Limit: <strong>${state.roadLimitKph} km/h</strong> &bull; ${surfFormula}`;
+
+        $('summary-road-badge').textContent = `${wayTxt} • ${state.roadLimitKph} km/h • ${surfShort}`;
+        $('summary-a-badge').textContent = `${m.specA.name.split(' (')[0]} • ${state.partyA.speedKph} km/h • ${m.massA.toLocaleString()} kg`;
+        $('summary-b-badge').textContent = `${m.specB.name.split(' (')[0]} • ${state.partyB.speedKph} km/h • ${m.massB.toLocaleString()} kg`;
+
+        $('road-limit-val').textContent = `${state.roadLimitKph} km/h`;
+        $('road-limit-desc').textContent = ROAD_LIMIT_DESCRIPTIONS[state.roadLimitKph] || 'Philippine Statutory Speed Limit Zone.';
+
+        // Party A
+        $('class-tag-a').textContent = m.specA.category;
+        $('speed-a-val').textContent = `${state.partyA.speedKph} km/h`;
+        $('pax-a-val').textContent =
+          m.specA.minPax === m.specA.maxPax
+            ? '1 person (Fixed)'
+            : `${state.partyA.pax} pax (+${m.paxMassA.toLocaleString()} kg)`;
+        $('mass-a-breakdown').textContent = m.cargoMassA > 0
+          ? `Base: ${m.specA.curbMass.toLocaleString()} + Pax: ${m.paxMassA} + Cargo: ${m.cargoMassA.toLocaleString()} kg`
+          : `Base: ${m.specA.curbMass.toLocaleString()} kg + Pax: ${m.paxMassA.toLocaleString()} kg`;
+        $('gross-a-val').textContent = `Gross: ${m.massA.toLocaleString()} kg`;
+
+        const badgeA = $('badge-limit-a');
+        if (state.partyA.speedKph > state.roadLimitKph) {
+          badgeA.textContent = `+${state.partyA.speedKph - state.roadLimitKph} OVER`;
+          badgeA.className = 'limit-badge limit-over';
+        } else {
+          badgeA.textContent = 'OK';
+          badgeA.className = 'limit-badge limit-ok';
+        }
+
+        // Party B
+        $('class-tag-b').textContent = m.specB.category;
+        $('speed-b-val').textContent = `${state.partyB.speedKph} km/h`;
+        $('pax-b-val').textContent =
+          m.specB.minPax === m.specB.maxPax
+            ? '1 person (Fixed)'
+            : `${state.partyB.pax} pax (+${m.paxMassB.toLocaleString()} kg)`;
+        $('mass-b-breakdown').textContent = m.cargoMassB > 0
+          ? `Base: ${m.specB.curbMass.toLocaleString()} + Pax: ${m.paxMassB} + Cargo: ${m.cargoMassB.toLocaleString()} kg`
+          : `Base: ${m.specB.curbMass.toLocaleString()} kg + Pax: ${m.paxMassB.toLocaleString()} kg`;
+        $('gross-b-val').textContent = `Gross: ${m.massB.toLocaleString()} kg`;
+
+        const badgeB = $('badge-limit-b');
+        if (state.partyB.speedKph > state.roadLimitKph) {
+          badgeB.textContent = `+${state.partyB.speedKph - state.roadLimitKph} OVER`;
+          badgeB.className = 'limit-badge limit-over';
+        } else {
+          badgeB.textContent = 'OK';
+          badgeB.className = 'limit-badge limit-ok';
+        }
+
+        // Telemetry & Gauge
+        $('dissipated-ke').textContent = `${formatCrashEnergy(m.dissipatedKe_kj)} kJ`;
+        $('closing-speed').textContent = `${m.vRelKph.toFixed(1)} km/h`;
+        $('tnt-equiv').textContent = `${(m.dissipatedKe_kj / 4.184).toFixed(1)} g TNT`;
+
+        const gaugeNorm = Math.min(1, Math.sqrt(m.dissipatedKe_kj / 250));
+        const needleAngle = -90 + gaugeNorm * 180;
+        const needleEl = $('gauge-needle');
+        if (needleEl) {
+          needleEl.setAttribute('transform', `translate(110, 105) rotate(${needleAngle.toFixed(1)})`);
+        }
+
+        const lighterMass = Math.min(m.massA, m.massB);
+        const dropHeightM = (m.dissipatedKe_kj * 1000) / (lighterMass * 9.81);
+        const storeys = dropHeightM / 3.0;
+        const bowlingBalls = (m.dissipatedKe_kj * 1000) / (7.2 * 9.81 * 10);
+        $('trans-storeys').textContent = `${storeys.toFixed(1)} Storeys`;
+        $('trans-drop-m').textContent = `${dropHeightM.toFixed(1)} m free-fall`;
+        $('trans-bowling').textContent = `${Math.round(bowlingBalls)} Balls`;
+
+        const sevCard = $('severity-card');
+        const sevBadge = $('severity-badge');
+        sevBadge.textContent = m.severityLabel;
+        sevCard.className = `sev-box theme-${m.severityTheme}`;
+        if (m.severityTheme === 'rose') {
+          sevBadge.style.background = '#e11d48';
+          sevBadge.style.color = '#ffffff';
+        } else if (m.severityTheme === 'amber') {
+          sevBadge.style.background = '#d97706';
+          sevBadge.style.color = '#ffffff';
+        } else if (m.severityTheme === 'yellow') {
+          sevBadge.style.background = '#eab308';
+          sevBadge.style.color = '#0f172a';
+        } else {
+          sevBadge.style.background = '#059669';
+          sevBadge.style.color = '#ffffff';
+        }
+
+        $('ke-label-a').textContent = `A: ${m.specA.name}`;
+        $('ke-label-b').textContent = `B: ${m.specB.name}`;
+        $('ke-val-a').textContent = `${m.keA_kj.toFixed(2)} kJ`;
+        $('ke-val-b').textContent = `${m.keB_kj.toFixed(2)} kJ`;
+
+        const maxKe = Math.max(0.1, m.keA_kj, m.keB_kj);
+        $('ke-bar-a').style.width = `${Math.min(100, (m.keA_kj / maxKe) * 100)}%`;
+        $('ke-bar-b').style.width = `${Math.min(100, (m.keB_kj / maxKe) * 100)}%`;
+
+        if (m.keB_kj > 0.01) {
+          const ratio = m.keA_kj / m.keB_kj;
+          $('ke-ratio').textContent = ratio >= 1 ? `A: ${ratio.toFixed(1)}× energy` : `B: ${(1 / ratio).toFixed(1)}× energy`;
+        } else {
+          $('ke-ratio').textContent = 'B Stationary';
+        }
+
+        $('deltav-a').textContent = `${m.deltaV_A_kph.toFixed(1)} km/h`;
+        $('burden-a').textContent = m.hasContact ? `Burden: ${m.burdenA_pct.toFixed(0)}%` : '—';
+        $('gforce-a').textContent = `~${m.gForceA.toFixed(1)} G`;
+
+        $('deltav-b').textContent = `${m.deltaV_B_kph.toFixed(1)} km/h`;
+        $('burden-b').textContent = m.hasContact ? `Burden: ${m.burdenB_pct.toFixed(0)}%` : '—';
+        $('gforce-b').textContent = `~${m.gForceB.toFixed(1)} G`;
+
+        $('split-a-txt').textContent = m.hasContact ? `${Math.round(m.burdenA_pct)}%` : '—';
+        $('split-b-txt').textContent = m.hasContact ? `${Math.round(m.burdenB_pct)}%` : '—';
+        $('split-bar-a').style.width = m.hasContact ? `${m.burdenA_pct}%` : '0%';
+        $('split-bar-b').style.width = m.hasContact ? `${m.burdenB_pct}%` : '0%';
+
+        $('stop-dist-a').textContent = `${m.stopDistA.toFixed(1)} m`;
+        $('stop-breakdown-a').textContent = `React ${m.reactDistA.toFixed(1)}m + Brake ${m.brakeDistA.toFixed(1)}m`;
+
+        $('stop-dist-b').textContent = `${m.stopDistB.toFixed(1)} m`;
+        $('stop-breakdown-b').textContent = `React ${m.reactDistB.toFixed(1)}m + Brake ${m.brakeDistB.toFixed(1)}m`;
+
+        $('vru-fatality-risk').textContent = m.hasContact ? `${m.fatalityPct.toFixed(1)}%` : '—';
+        $('vru-risk-bar').style.width = `${Math.min(100, m.fatalityPct)}%`;
+
+        const equiv30Kph = Math.sqrt((2 * 2777.78) / m.massA) * 3.6;
+        const equiv20Kph = Math.sqrt((2 * 1234.57) / m.massA) * 3.6;
+        $('equiv-mass-a').textContent = `${m.massA.toLocaleString()} kg`;
+        $('equiv-speed-30').textContent = `${equiv30Kph.toFixed(1)} km/h`;
+        $('equiv-speed-20').textContent = `${equiv20Kph.toFixed(1)} km/h`;
+
+        const lighter = m.massA >= m.massB ? m.specB.name : m.specA.name;
+        const higherBurden = Math.max(m.burdenA_pct, m.burdenB_pct).toFixed(0);
+        $('policy-insight').textContent = m.hasContact
+          ? `With ${m.massA.toLocaleString()} kg vs. ${m.massB.toLocaleString()} kg at ${m.vRelKph.toFixed(0)} km/h closing speed, ` +
+            `${higherBurden}% of the velocity shock (Δv) hits the ${lighter}. Safe System design separates vehicles with wide mass gaps.`
+          : 'No impact loads are calculated for this setup.';
+      }
+
+      // =========================================================================
+      // 8. EVENT LISTENERS, MOBILE TABS, TOUCH ORBIT & CHALLENGES
+      // =========================================================================
+      function switchMobileTab(paneId) {
+        document.querySelectorAll('.nav-tab').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.pane === paneId);
+        });
+        document.querySelectorAll('.tab-pane').forEach((pane) => {
+          pane.classList.toggle('active', pane.id === paneId);
+        });
+        $('panel-scroll').scrollTop = 0;
+      }
+
+      function applyScenarioState(cfg) {
+        if (cfg.roadWay !== undefined) state.roadWay = cfg.roadWay;
+        if (cfg.surface !== undefined) state.surface = cfg.surface;
+        if (cfg.roadLimitKph !== undefined) state.roadLimitKph = cfg.roadLimitKph;
+        if (cfg.collisionType !== undefined) state.collisionType = cfg.collisionType;
+        if (cfg.partyA) Object.assign(state.partyA, cfg.partyA);
+        if (cfg.partyB) Object.assign(state.partyB, cfg.partyB);
+
+        for (const key of ['sidewalk', 'bikeLane', 'hasCrosswalk', 'crossingDistance']) {
+          if (cfg[key] !== undefined) state[key] = cfg[key];
+        }
+        $('sidewalk').value = state.sidewalk;
+        $('bike-lane').value = state.bikeLane;
+        $('chk-crosswalk').checked = state.hasCrosswalk;
+        $('crossing-distance').value = state.crossingDistance;
+        $('road-limit-slider').value = state.roadLimitKph;
+        $('collision-type').value = state.collisionType;
+        $('select-party-a').value = state.partyA.typeId;
+        $('select-party-b').value = state.partyB.typeId;
+        $('speed-a').value = state.partyA.speedKph;
+        $('speed-b').value = state.partyB.speedKph;
+        $('gear-a').checked = state.partyA.gear;
+        $('gear-b').checked = state.partyB.gear;
+        $('brake-a').checked = state.partyA.preBrake;
+        $('brake-b').checked = state.partyB.preBrake;
+        if ($('cargo-a')) $('cargo-a').checked = state.partyA.cargo;
+        if ($('cargo-b')) $('cargo-b').checked = state.partyB.cargo;
+
+        $('btn-2way').className = state.roadWay === '2way' ? 'seg-btn active-sky' : 'seg-btn';
+        $('btn-1way').className = state.roadWay === '1way' ? 'seg-btn active-sky' : 'seg-btn';
+        $('btn-dry').className = state.surface === 'dry' ? 'seg-btn active-amber' : 'seg-btn';
+        $('btn-wet').className = state.surface === 'wet' ? 'seg-btn active-sky' : 'seg-btn';
+
+        syncPassengerSliderConstraints('partyA');
+        syncPassengerSliderConstraints('partyB');
+        resetActorPositions();
+        updateAllUI();
+      }
+
+      function bindEvents() {
+        // Bottom Tab Navigation
+        document.querySelectorAll('.nav-tab').forEach((btn) => {
+          btn.addEventListener('click', () => switchMobileTab(btn.dataset.pane));
+        });
+
+        // Accordion Toggles
+        document.querySelectorAll('.acc-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            btn.parentElement.classList.toggle('open');
+          });
+        });
+
+        // Touch & Mouse Orbit + Pinch Zoom on 3D Stage
+        let dragging = false;
+        let lastX = 0;
+        let lastY = 0;
+        let pinchDist = 0;
+
+        stageWrap.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('button')) return;
+          dragging = true;
+          lastX = e.clientX;
+          lastY = e.clientY;
+        });
+        window.addEventListener('pointerup', () => {
+          dragging = false;
+        });
+        window.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          const dx = e.clientX - lastX;
+          const dy = e.clientY - lastY;
+          lastX = e.clientX;
+          lastY = e.clientY;
+          cam.yaw -= dx * 0.01;
+          cam.pitch = Math.max(0.18, Math.min(1.42, cam.pitch + dy * 0.008));
+        });
+
+        stageWrap.addEventListener('touchstart', (e) => {
+          if (e.touches.length === 2) {
+            pinchDist = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+          }
+        }, { passive: true });
+
+        stageWrap.addEventListener('touchmove', (e) => {
+          if (e.touches.length === 2) {
+            const d = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+            if (pinchDist > 0) {
+              cam.dist = Math.max(10, Math.min(58, cam.dist - (d - pinchDist) * 0.06));
+            }
+            pinchDist = d;
+          }
+        }, { passive: true });
+
+        stageWrap.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          cam.dist = Math.max(10, Math.min(58, cam.dist + e.deltaY * 0.02));
+        }, { passive: false });
+
+        $('btn-zoom-in').addEventListener('click', () => {
+          cam.dist = Math.max(10, cam.dist - 4);
+        });
+        $('btn-zoom-out').addEventListener('click', () => {
+          cam.dist = Math.min(58, cam.dist + 4);
+        });
+
+        $('btn-full-3d').addEventListener('click', () => {
+          state.full3d = !state.full3d;
+          $('mobile-shell').classList.toggle('full-3d', state.full3d);
+          $('btn-full-3d').classList.toggle('active', state.full3d);
+          $('btn-full-3d').textContent = state.full3d ? 'Exit 3D' : 'Full 3D';
+        });
+
+        // Camera Mode Buttons
+        document.querySelectorAll('.cam-btn[data-cam]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.camMode = btn.dataset.cam;
+            document.querySelectorAll('.cam-btn[data-cam]').forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+            if (state.camMode === 'iso') {
+              cam.yaw = 0.72;
+              cam.pitch = 0.56;
+              cam.dist = 27;
+            } else if (state.camMode === 'top') {
+              cam.yaw = 0;
+              cam.pitch = 1.48;
+              cam.dist = 34;
+            }
+          });
+        });
+
+        // Road & Surface
+        $('btn-2way').addEventListener('click', () => {
+          state.roadWay = '2way';
+          $('btn-2way').className = 'seg-btn active-sky';
+          $('btn-1way').className = 'seg-btn';
+          resetActorPositions();
+          updateAllUI();
+        });
+        $('btn-1way').addEventListener('click', () => {
+          state.roadWay = '1way';
+          $('btn-1way').className = 'seg-btn active-sky';
+          $('btn-2way').className = 'seg-btn';
+          resetActorPositions();
+          updateAllUI();
+        });
+        $('btn-dry').addEventListener('click', () => {
+          state.surface = 'dry';
+          $('btn-dry').className = 'seg-btn active-amber';
+          $('btn-wet').className = 'seg-btn';
+          resetActorPositions();
+          updateAllUI();
+        });
+        $('btn-wet').addEventListener('click', () => {
+          state.surface = 'wet';
+          $('btn-wet').className = 'seg-btn active-sky';
+          $('btn-dry').className = 'seg-btn';
+          resetActorPositions();
+          updateAllUI();
+        });
+
+        for (const [id, key] of [['sidewalk', 'sidewalk'], ['bike-lane', 'bikeLane'], ['chk-crosswalk', 'hasCrosswalk']]) {
+          $(id).addEventListener('change', (e) => {
+            state[key] = id === 'chk-crosswalk' ? e.target.checked : e.target.value;
+            resetActorPositions();
+            updateAllUI();
+          });
+        }
+
+        $('crossing-distance').addEventListener('input', (e) => {
+          state.crossingDistance = Number(e.target.value);
+          resetActorPositions();
+          updateAllUI();
+        });
+
+        const limitSlider = $('road-limit-slider');
+        limitSlider.addEventListener('input', (e) => {
+          state.roadLimitKph = Number(e.target.value);
+          updateAllUI();
+        });
+        document.querySelectorAll('.limit-preset').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.roadLimitKph = Number(btn.dataset.limit);
+            limitSlider.value = state.roadLimitKph;
+            updateAllUI();
+          });
+        });
+
+        $('collision-type').addEventListener('change', (e) => {
+          state.collisionType = e.target.value;
+          resetActorPositions();
+          updateAllUI();
+        });
+
+        // Party A
+        $('select-party-a').addEventListener('change', (e) => {
+          state.partyA.typeId = e.target.value;
+          state.partyA.pax = getVehicleSpec(state.partyA.typeId).defaultPax;
+          syncPassengerSliderConstraints('partyA');
+          resetActorPositions();
+          updateAllUI();
+        });
+        $('speed-a').addEventListener('input', (e) => {
+          state.partyA.speedKph = Number(e.target.value);
+          resetActorPositions();
+          updateAllUI();
+        });
+        $('pax-a').addEventListener('input', (e) => {
+          state.partyA.pax = Number(e.target.value);
+          updateAllUI();
+        });
+        $('cargo-a').addEventListener('change', (e) => {
+          state.partyA.cargo = e.target.checked;
+          resetActorPositions();
+          updateAllUI();
+        });
+        $('gear-a').addEventListener('change', (e) => {
+          state.partyA.gear = e.target.checked;
+          resetActorPositions();
+          updateAllUI();
+        });
+        $('brake-a').addEventListener('change', (e) => {
+          state.partyA.preBrake = e.target.checked;
+          resetActorPositions();
+          updateAllUI();
+        });
+
+        // Party B
+        $('select-party-b').addEventListener('change', (e) => {
+          state.partyB.typeId = e.target.value;
+          state.partyB.pax = getVehicleSpec(state.partyB.typeId).defaultPax;
+          syncPassengerSliderConstraints('partyB');
+          resetActorPositions();
+          updateAllUI();
+        });
+        $('speed-b').addEventListener('input', (e) => {
+          state.partyB.speedKph = Number(e.target.value);
+          resetActorPositions();
+          updateAllUI();
+        });
+        $('pax-b').addEventListener('input', (e) => {
+          state.partyB.pax = Number(e.target.value);
+          updateAllUI();
+        });
+        $('cargo-b').addEventListener('change', (e) => {
+          state.partyB.cargo = e.target.checked;
+          resetActorPositions();
+          updateAllUI();
+        });
+        $('gear-b').addEventListener('change', (e) => {
+          state.partyB.gear = e.target.checked;
+          resetActorPositions();
+          updateAllUI();
+        });
+        $('brake-b').addEventListener('change', (e) => {
+          state.partyB.preBrake = e.target.checked;
+          resetActorPositions();
+          updateAllUI();
+        });
+
+        // Playback
+        $('btn-play').addEventListener('click', startSimulation);
+        $('btn-slowmo').addEventListener('click', () => {
+          state.slowMo = !state.slowMo;
+          const lbl = $('slowmo-state');
+          lbl.textContent = state.slowMo ? 'ON' : 'OFF';
+          lbl.style.color = state.slowMo ? '#fbbf24' : '#94a3b8';
+        });
+        $('btn-reset').addEventListener('click', () => {
+          resetActorPositions();
+          updateAllUI();
+        });
+
+        // References Modal
+        const refsModal = $('refs-modal');
+        $('btn-open-refs').addEventListener('click', () => refsModal.classList.add('open'));
+        $('btn-close-refs').addEventListener('click', () => refsModal.classList.remove('open'));
+        refsModal.addEventListener('click', (e) => {
+          if (e.target === refsModal) refsModal.classList.remove('open');
+        });
+
+        // Case Study Presets
+        document.querySelectorAll('.preset-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const p = btn.dataset.preset;
+            if (p === 'etrike_vs_suv') {
+              applyScenarioState({
+                roadWay: '2way',
+                roadLimitKph: 40,
+                collisionType: 'head_on',
+                partyA: { typeId: 'suv', speedKph: 60, pax: 3, gear: true, preBrake: false },
+                partyB: { typeId: 'light_etrike', speedKph: 20, pax: 2, gear: true, preBrake: false }
+              });
+            } else if (p === 'lev_bike_lane') {
+              applyScenarioState({
+                roadWay: '1way',
+                roadLimitKph: 30,
+                collisionType: 'rear_end',
+                partyA: { typeId: 'cyclist', speedKph: 30, pax: 1, gear: true, preBrake: false },
+                partyB: { typeId: 'lev_ebike', speedKph: 25, pax: 1, gear: true, preBrake: false }
+              });
+            } else if (p === 'jeepney_crosswalk') {
+              applyScenarioState({
+                roadWay: '2way',
+                roadLimitKph: 30,
+                collisionType: 't_bone',
+                crossingDistance: 2.4,
+                partyA: { typeId: 'jeepney', speedKph: 45, pax: 18, gear: true, preBrake: false },
+                partyB: { typeId: 'pedestrian', speedKph: 5, pax: 1, gear: false, preBrake: false }
+              });
+            } else if (p === 'cyclist_pedestrian' || p === 'car_pedestrian') {
+              const cycling = p === 'cyclist_pedestrian';
+              applyScenarioState({
+                roadWay: '2way',
+                surface: 'dry',
+                hasCrosswalk: true,
+                sidewalk: 'raised',
+                bikeLane: 'painted',
+                collisionType: 't_bone',
+                crossingDistance: cycling ? 5.5 : 2.2,
+                partyA: { typeId: cycling ? 'cyclist' : 'sedan', speedKph: cycling ? 20 : 50, pax: cycling ? 1 : 2, gear: true, preBrake: false },
+                partyB: { typeId: 'pedestrian', speedKph: 5, pax: 1, gear: false, preBrake: false }
+              });
+            } else if (p === 'truck_rear_end') {
+              applyScenarioState({
+                roadWay: '1way',
+                roadLimitKph: 60,
+                collisionType: 'rear_end',
+                partyA: { typeId: 'truck', speedKph: 70, pax: 3, cargo: true, gear: true, preBrake: false },
+                partyB: { typeId: 'sedan', speedKph: 40, pax: 4, gear: true, preBrake: false }
+              });
+            }
+            switchMobileTab('pane-lab');
+          });
+        });
+
+        // Educational Missions
+        document.querySelectorAll('[data-mission-load]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = Number(btn.dataset.missionLoad);
+            $('challenge-feedback').classList.add('hidden');
+            if (id === 1) {
+              applyScenarioState({
+                roadWay: '2way',
+                surface: 'dry',
+                roadLimitKph: 30,
+                collisionType: 't_bone',
+                crossingDistance: 2,
+                partyA: { typeId: 'sedan', speedKph: 55, pax: 2, gear: true, preBrake: false },
+                partyB: { typeId: 'pedestrian', speedKph: 5, pax: 1, gear: false, preBrake: false }
+              });
+            } else if (id === 2) {
+              applyScenarioState({
+                roadWay: '1way',
+                surface: 'dry',
+                roadLimitKph: 30,
+                collisionType: 'rear_end',
+                partyA: { typeId: 'light_etrike', speedKph: 35, pax: 1, gear: true, preBrake: false },
+                partyB: { typeId: 'cyclist', speedKph: 20, pax: 1, gear: true, preBrake: false }
+              });
+            } else if (id === 3) {
+              applyScenarioState({
+                roadWay: '2way',
+                surface: 'wet',
+                roadLimitKph: 40,
+                collisionType: 'rear_end',
+                partyA: { typeId: 'jeepney', speedKph: 55, pax: 18, gear: true, preBrake: false },
+                partyB: { typeId: 'sedan', speedKph: 20, pax: 2, gear: true, preBrake: false }
+              });
+            } else if (id === 4) {
+              applyScenarioState({
+                roadWay: '2way',
+                surface: 'dry',
+                roadLimitKph: 40,
+                collisionType: 't_bone',
+                crossingDistance: 12.8,
+                partyA: { typeId: 'suv', speedKph: 60, pax: 3, gear: true, preBrake: false },
+                partyB: { typeId: 'tricycle', speedKph: 35, pax: 4, gear: true, preBrake: false }
+              });
+            }
+            $('sim-status-text').innerHTML = `Mission ${id} loaded &mdash; Adjust sliders in <strong>Setup</strong>, then tap <strong>Check Solution</strong>.`;
+          });
+        });
+
+        document.querySelectorAll('[data-mission-check]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = Number(btn.dataset.missionCheck);
+            const m = computePhysicsMetrics();
+            const fb = $('challenge-feedback');
+            let passed = false;
+            let msg = '';
+
+            if (id === 1) {
+              passed = m.specB.id === 'pedestrian' && m.fatalityPct < 10 && state.partyA.speedKph <= state.roadLimitKph;
+              msg = passed
+                ? `Passed! VRU Fatality Risk dropped to ${m.fatalityPct.toFixed(1)}% (<10%) within the ${state.roadLimitKph} km/h Safe System limit.`
+                : `Not yet: VRU Fatality Risk is ${m.fatalityPct.toFixed(1)}% (needs <10%) and speed must obey the ${state.roadLimitKph} km/h limit.`;
+            } else if (id === 2) {
+              passed = m.specA.id === 'light_etrike' && m.keA_kj <= 2.78;
+              msg = passed
+                ? `Passed! At ${state.partyA.speedKph} km/h, the Light E-Trike carries ${m.keA_kj.toFixed(2)} kJ (≤ 2.78 kJ bicycle baseline).`
+                : `Not yet: Party A is a ${m.specA.name} carrying ${m.keA_kj.toFixed(2)} kJ. Reduce speed to ≤ 21 km/h (with 1 rider) to stay ≤ 2.78 kJ.`;
+            } else if (id === 3) {
+              passed = m.specA.id === 'jeepney' && state.surface === 'wet' && m.stopDistA < 25.0;
+              msg = passed
+                ? `Passed! Wet stopping distance is ${m.stopDistA.toFixed(1)} m (< 25.0 m) at ${state.partyA.speedKph} km/h.`
+                : `Not yet: On wet asphalt, stopping distance is ${m.stopDistA.toFixed(1)} m. Lower speed below 34 km/h to stop within 25 m.`;
+            } else if (id === 4) {
+              passed = state.collisionType === 't_bone' && m.dissipatedKe_kj < 25.0;
+              msg = passed
+                ? `Passed! Dissipated T-bone energy is ${m.dissipatedKe_kj.toFixed(1)} kJ (< 25.0 kJ).`
+                : `Not yet: Dissipated crash energy is ${m.dissipatedKe_kj.toFixed(1)} kJ. Slow both vehicles at the intersection to get under 25 kJ.`;
+            }
+
+            fb.classList.remove('hidden');
+            if (passed) {
+              state.completedMissions.add(id);
+              fb.style.background = 'rgba(6, 78, 59, 0.55)';
+              fb.style.border = '1px solid rgba(52, 211, 153, 0.6)';
+              fb.style.color = '#a7f3d0';
+              const badge = $(`mission-status-${id}`);
+              badge.textContent = '✓ Solved';
+              badge.style.background = '#059669';
+              badge.style.color = '#ffffff';
+            } else {
+              fb.style.background = 'rgba(120, 53, 15, 0.55)';
+              fb.style.border = '1px solid rgba(251, 191, 36, 0.6)';
+              fb.style.color = '#fde68a';
+            }
+            fb.textContent = msg;
+            $('challenge-score').textContent = `${state.completedMissions.size} / 4 Done`;
+          });
+        });
+      }
+
+      // =========================================================================
+      // 9. ANIMATION LOOP & INITIALIZATION
+      // =========================================================================
+      let lastTime = performance.now();
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = (now - lastTime) / 1000;
+        lastTime = now;
+        stepSimulation(dt);
+        renderScene();
+      }
+
+      function init() {
+        try {
+          populateVehicleDropdowns();
+          syncPassengerSliderConstraints('partyA');
+          syncPassengerSliderConstraints('partyB');
+          resetActorPositions();
+          bindEvents();
+          updateAllUI();
+          renderScene();
+          requestAnimationFrame(animate);
+        } catch (err) {
+          console.error('SafeTravelPH Crash Studio (Mobile) initialization error:', err);
+          const statusEl = $('sim-status-text');
+          if (statusEl) statusEl.textContent = 'Init error: ' + (err && err.message ? err.message : String(err));
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
